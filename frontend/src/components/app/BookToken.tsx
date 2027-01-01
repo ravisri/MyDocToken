@@ -17,14 +17,12 @@ type BookTokenProps = {
 /** The button that opens P4, and the line under it. */
 export function BookToken({ doctor, text }: BookTokenProps) {
   const { data: availability } = useDoctorAvailability(doctor.id)
-  // Booking with UPI payment comes in Batch 2.
-  const takesUpi = doctor.paymentMode === "UPI"
   // While the seats load, or if they failed to load, P4 can still show them.
   const hasNoTokens =
     availability !== undefined && findNextOpenSession(availability) === null
 
   let note = text.estimateNote
-  if (takesUpi) note = text.upiNote
+  if (!doctor.canBookOnline) note = text.upiNote
   else if (hasNoTokens) note = text.noTokensNote
 
   const label = (
@@ -36,7 +34,7 @@ export function BookToken({ doctor, text }: BookTokenProps) {
 
   return (
     <>
-      {takesUpi || hasNoTokens ? (
+      {!doctor.canBookOnline || hasNoTokens ? (
         <AppButton disabled className="w-full">
           {label}
         </AppButton>

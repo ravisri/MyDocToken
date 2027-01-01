@@ -37,6 +37,7 @@ const envSchema = z.object({
   GOOGLE_CLIENT_ID: requiredText,
   GOOGLE_CLIENT_SECRET: requiredText,
   CORS_ORIGINS: originList,
+  UPI_BOOKING_ENABLED: z.enum(["true", "false"]).default("false").transform((text) => text === "true"),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
 })
 

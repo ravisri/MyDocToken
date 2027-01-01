@@ -64,6 +64,8 @@ export const clinics = pgTable("clinics", {
   latitude: doublePrecision("latitude").notNull(),
   longitude: doublePrecision("longitude").notNull(),
   paymentMode: paymentModeEnum("payment_mode").notNull(),
+  // Where patients pay, like "name@bank". Empty for clinics that take the fee at the desk.
+  upiId: text("upi_id"),
   // When our admin checked the clinic. Empty until then.
   verifiedAt: timestamp("verified_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -232,5 +234,6 @@ export const bookings = pgTable(
 )
 
 export type User = typeof users.$inferSelect
+export type Clinic = typeof clinics.$inferSelect
 export type Session = typeof sessions.$inferSelect
 export type BookingRow = typeof bookings.$inferSelect

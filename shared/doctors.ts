@@ -70,6 +70,8 @@ export type DoctorProfile = {
   /** In rupees */
   fee: number
   paymentMode: PaymentMode
+  /** false while this clinic cannot take UPI payments through the app. */
+  canBookOnline: boolean
   clinic: {
     id: string
     name: string

@@ -64,7 +64,7 @@ export function useUpcomingBookings() {
   })
 }
 
-/** Saves who is coming and confirms the booking. */
+/** Saves who is coming. Also confirms the booking when the clinic takes the fee at the desk. */
 export function useSavePatient({ id, doctor }: Booking) {
   const queryClient = useQueryClient()
 
@@ -74,13 +74,17 @@ export function useSavePatient({ id, doctor }: Booking) {
     networkMode: "always",
     onSuccess: async (booking) => {
       await saveBooking(queryClient, booking)
-      void queryClient.invalidateQueries({ queryKey: familyKey })
+      // Loads again when P5 opens the next time. Now it would disturb leaving the page.
+      void queryClient.invalidateQueries({
+        queryKey: familyKey,
+        refetchType: "none",
+      })
       void queryClient.invalidateQueries({ queryKey: upcomingBookingsKey })
       void queryClient.invalidateQueries({
         queryKey: ["doctor", doctor.id, "availability"],
       })
     },
-    // Only the answer may be lost: then the booking is confirmed after all.
+    // Only the answer may be lost: then the patient is saved after all.
     onError: () =>
       void queryClient.invalidateQueries({ queryKey: bookingKey(id) }),
   })

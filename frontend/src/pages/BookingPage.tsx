@@ -77,6 +77,7 @@ export function BookingPage() {
       title={text.title}
       subtitle={doctor && `${doctor.name}, ${doctor.clinic.name}`}
       step={1}
+      paymentMode={doctor?.paymentMode}
       backTo={profilePath}
       backText={text.back}
       backLabel={text.backTo}
@@ -217,7 +218,6 @@ function BookingForm({ header, doctor, availability, text }: BookingFormProps) {
   const fee = `₹${doctor.fee.toLocaleString("en-IN")}`
   const feeText = text.feeWithMode(fee, doctor.paymentMode)
   const day = formatDay(choice.date, serverDate, language)
-  const takesUpi = doctor.paymentMode === "UPI"
   const problem = getProblem(createBooking.error, session, text)
 
   const problemMessage = problem && (
@@ -227,7 +227,7 @@ function BookingForm({ header, doctor, availability, text }: BookingFormProps) {
   )
   const continueButton = (
     <AppButton
-      disabled={!openSession || takesUpi}
+      disabled={!openSession || !doctor.canBookOnline}
       // Not "disabled" while waiting: that would take the keyboard focus away.
       aria-disabled={createBooking.isPending}
       onClick={handleContinue}
@@ -238,7 +238,7 @@ function BookingForm({ header, doctor, availability, text }: BookingFormProps) {
   )
   const note = (
     <p className="type-caption text-muted-foreground md:text-center">
-      {takesUpi ? text.upiNote : text.holdNote}
+      {doctor.canBookOnline ? text.holdNote : text.upiNote}
     </p>
   )
 

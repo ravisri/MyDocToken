@@ -16,6 +16,7 @@ Locally, settings live in `.env` files (copy `.env.example`). On a host, add the
 | `GOOGLE_CLIENT_ID` | Yes | | Google sign-in ID |
 | `GOOGLE_CLIENT_SECRET` | Yes | | Google sign-in secret. Never put it in the frontend |
 | `CORS_ORIGINS` | No | empty | Sites that call the API directly, separated by commas |
+| `UPI_BOOKING_ENABLED` | No | `false` | `true` lets patients book clinics that take UPI. Keep it off for real patients until P7, P8 and R3 are built: nobody could confirm a paid booking |
 | `PORT` | No | 4000 | Most hosts set this |
 
 | Frontend | Default | Purpose |

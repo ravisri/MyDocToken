@@ -1,10 +1,10 @@
 import { useId, useRef, useState, type FormEvent } from "react"
 import type { Booking, Problem } from "@shared/bookings"
 import type { FamilyMember, Relation } from "@shared/family"
-import { Ticket } from "lucide-react"
-import { Navigate, useParams } from "react-router-dom"
+import { ArrowRight, Ticket } from "lucide-react"
+import { Navigate, useNavigate, useParams } from "react-router-dom"
 
-import { useBooking, useExtendHold, useSavePatient } from "@/api/bookings"
+import { useBooking, useSavePatient } from "@/api/bookings"
 import { useFamily } from "@/api/family"
 import { AppButton } from "@/components/app/AppButton"
 import { AppInput } from "@/components/app/AppInput"
@@ -15,7 +15,9 @@ import { BookingMessage } from "@/components/app/BookingMessage"
 import { BookingSummary } from "@/components/app/BookingSummary"
 import { BookingTicket } from "@/components/app/BookingTicket"
 import { FormField } from "@/components/app/FormField"
+import { holdText } from "@/components/app/hold-text"
 import { HoldTimer } from "@/components/app/HoldTimer"
+import { MoreTimeButton } from "@/components/app/MoreTimeButton"
 import { PatientLayout } from "@/components/app/PatientLayout"
 import {
   getPersonKey,
@@ -27,7 +29,7 @@ import { toSessionPath } from "@/lib/booking-choice"
 import { formatFee, getBookingRows } from "@/lib/booking-rows"
 import { isFailed } from "@/lib/is-failed"
 import { formatPhone, isMobileNumber, toPhoneDigits } from "@/lib/phone"
-import { useHoldTimeLeft } from "@/lib/use-hold-time-left"
+import { useHold } from "@/lib/use-hold"
 import { bookingText } from "@/pages/booking-text"
 import {
   patientDetailsText,
@@ -35,8 +37,6 @@ import {
 } from "@/pages/patient-details-text"
 import { useLanguageStore } from "@/stores/language-store"
 
-/** "I need more time" appears when this much is left. */
-const LOW_TIME_MS = 2 * 60_000
 const MAX_AGE = 120
 
 const relationIds: Relation[] = [
@@ -49,15 +49,21 @@ const relationIds: Relation[] = [
   "OTHER",
 ]
 
-/** P5. Who is coming? Saving it confirms the token. */
+/** P5. Who is coming? Saving it confirms the token, or leads to the payment at UPI clinics. */
 export function PatientDetailsPage() {
   const { bookingId = "" } = useParams()
   const bookingQuery = useBooking(bookingId)
   const familyQuery = useFamily()
   const booking = bookingQuery.data
   const isHeld = booking?.status === "HELD"
+  const savedPersonId = booking?.patientForm?.familyMemberId
+  // Back from the payment: a person who was just added may not be in the list yet.
+  const isListOld =
+    familyQuery.isFetching &&
+    savedPersonId != null &&
+    !familyQuery.data?.members.some(({ id }) => id === savedPersonId)
 
-  if (isHeld && familyQuery.data) {
+  if (isHeld && familyQuery.data && !isListOld) {
     return (
       <PatientForm
         key={booking.id}
@@ -105,30 +111,36 @@ function PatientForm({
   members,
   onEnd,
 }: PatientFormProps) {
+  const navigate = useNavigate()
   const language = useLanguageStore((state) => state.language)
   const text = patientDetailsText[language]
+  const nextText = text.next[booking.paymentMode]
   const shared = bookingText[language]
   const formId = useId()
   const mainRef = useRef<HTMLElement>(null)
 
-  const [person, setPerson] = useState<PersonKey>("SELF")
-  const [fields, setFields] = useState(() => getFields(members, "SELF"))
+  const [person, setPerson] = useState(() => getFirstPerson(booking, members))
+  const [fields, setFields] = useState(() => getFirstFields(booking, members))
   const [relation, setRelation] = useState<Relation | "">("")
-  const [problems, setProblems] = useState<Problem[]>([])
-  const [note, setNote] = useState("")
+  const [problems, setProblems] = useState<Problem[]>(
+    booking.patientForm?.problems ?? []
+  )
+  const [note, setNote] = useState(booking.patientForm?.note ?? "")
   // Errors show after the first try, and then disappear as the patient corrects them.
   const [showErrors, setShowErrors] = useState(false)
 
-  const timeLeft = useHoldTimeLeft(booking, receivedAt, onEnd)
+  const hold = useHold(booking, {
+    receivedAt,
+    onEnd,
+    onExtended: () => mainRef.current?.focus({ preventScroll: true }),
+  })
   const savePatient = useSavePatient(booking)
-  const extendHold = useExtendHold(booking)
-  const isLow = timeLeft <= LOW_TIME_MS
   const errors = showErrors ? getErrors(fields, text) : {}
 
   /** Removes old error messages. A request that is still running is left alone. */
   function clearFailures() {
     if (savePatient.isError) savePatient.reset()
-    if (extendHold.isError) extendHold.reset()
+    hold.clearProblem()
   }
 
   function choosePerson(next: PersonKey) {
@@ -152,38 +164,40 @@ function PatientForm({
       return
     }
 
-    const isSaved = person !== "SELF" && person !== "NEW"
+    const name = fields.name.trim()
+    const savedPersonId = getSavedPersonId(booking, person, name)
     const newRelation = person === "SELF" ? "SELF" : relation || null
-    savePatient.mutate({
-      familyMemberId: isSaved ? person : null,
-      relation: isSaved ? null : newRelation,
-      name: fields.name.trim(),
-      age: Number(fields.age),
-      phone: toPhoneDigits(fields.phone),
-      problems,
-      note: note.trim(),
-    })
+    savePatient.mutate(
+      {
+        familyMemberId: savedPersonId,
+        relation: savedPersonId === null ? newRelation : null,
+        name,
+        age: Number(fields.age),
+        phone: toPhoneDigits(fields.phone),
+        problems,
+        note: note.trim(),
+      },
+      {
+        onSuccess: ({ id, status }) => {
+          // A confirmed booking leaves this page by itself: see PatientDetailsPage.
+          if (status === "HELD") void navigate(`/bookings/${id}/pay`)
+        },
+      }
+    )
   }
 
   function handleMoreTime() {
-    if (extendHold.isPending) return
     clearFailures()
-    extendHold.mutate(undefined, {
-      // The button is about to disappear, so keep the focus on the page.
-      onSuccess: () => mainRef.current?.focus({ preventScroll: true }),
-    })
+    hold.extend()
   }
 
-  function getAnnouncement() {
-    if (isLow) return text.twoMinutesLeft
-    return extendHold.isSuccess ? text.timeAdded : ""
-  }
-
-  const problemMessage = (savePatient.isError || extendHold.isError) && (
+  const problem = savePatient.isError ? nextText.saveFailed : hold.problem
+  const problemMessage = problem && (
     <p role="alert" className="type-label text-destructive">
-      {savePatient.isError ? text.saveFailed : text.moreTimeFailed}
+      {problem}
     </p>
   )
+  const SubmitIcon = booking.paymentMode === "UPI" ? ArrowRight : Ticket
   const submitButton = (
     <AppButton
       type="submit"
@@ -193,20 +207,12 @@ function PatientForm({
       aria-disabled={savePatient.isPending}
       className="min-w-46 aria-disabled:cursor-wait aria-disabled:opacity-70 max-[22rem]:grow"
     >
-      <Ticket className="size-5" aria-hidden />
-      {savePatient.isPending ? text.saving : text.submit}
+      <SubmitIcon className="size-5" aria-hidden />
+      {savePatient.isPending ? text.saving : nextText.submit}
     </AppButton>
   )
-  const moreTimeButton = isLow && booking.canExtend && (
-    <AppButton
-      variant="ghost"
-      aria-disabled={extendHold.isPending}
-      onClick={handleMoreTime}
-      className="-mx-2 px-2 text-primary"
-    >
-      {extendHold.isPending ? text.addingTime : text.moreTime}
-    </AppButton>
-  )
+  const moreTimeButton = <MoreTimeButton hold={hold} onClick={handleMoreTime} />
+  const heldFor = holdText[language].heldFor
   const fee = formatFee(booking.fee)
   const { doctor, clinic } = booking
 
@@ -216,12 +222,12 @@ function PatientForm({
       actionBar={
         <div className="flex flex-col gap-2">
           {problemMessage}
-          <HoldTimer timeLeft={timeLeft} label={text.heldFor} barFirst>
+          <HoldTimer timeLeft={hold.timeLeft} label={heldFor} barFirst>
             {submitButton}
           </HoldTimer>
           <div className="flex flex-wrap items-center justify-between gap-x-4">
             <p className="type-caption text-muted-foreground">
-              {text.pay(fee)}
+              {nextText.pay(fee)}
             </p>
             {moreTimeButton}
           </div>
@@ -232,6 +238,7 @@ function PatientForm({
         title={text.title}
         subtitle={`${doctor.name}, ${clinic.name}`}
         step={2}
+        paymentMode={booking.paymentMode}
         backTo={toSessionPath(booking)}
         backText={text.back}
         backLabel={text.backTo}
@@ -239,7 +246,7 @@ function PatientForm({
         <BookingTicket booking={booking} />
       </BookingHeader>
       <p role="status" className="sr-only">
-        {getAnnouncement()}
+        {hold.announcement}
       </p>
       <main
         ref={mainRef}
@@ -377,7 +384,7 @@ function PatientForm({
           <BookingSummary
             title={shared.yourBooking}
             header={
-              <HoldTimer timeLeft={timeLeft} label={text.heldFor}>
+              <HoldTimer timeLeft={hold.timeLeft} label={heldFor}>
                 {moreTimeButton}
               </HoldTimer>
             }
@@ -392,6 +399,42 @@ function PatientForm({
       </main>
     </PatientLayout>
   )
+}
+
+/** Back from the payment, the person chosen before. Otherwise the user. */
+function getFirstPerson(
+  { patientForm }: Booking,
+  members: FamilyMember[]
+): PersonKey {
+  if (!patientForm) return "SELF"
+  const member = members.find(({ id }) => id === patientForm.familyMemberId)
+  return member ? getPersonKey(member) : "NEW"
+}
+
+function getFirstFields(
+  { patient, patientForm }: Booking,
+  members: FamilyMember[]
+): Fields {
+  if (!patient || !patientForm) return getFields(members, "SELF")
+  return {
+    name: patient.name,
+    age: patient.age.toString(),
+    phone: formatPhone(patient.phone),
+  }
+}
+
+/**
+ * The ID of a person who is already saved, or null. Also for a "new" person whose first save
+ * worked although its answer was lost: otherwise, trying again would add them twice.
+ */
+function getSavedPersonId(
+  { patient, patientForm }: Booking,
+  person: PersonKey,
+  name: string
+): string | null {
+  if (person === "SELF") return null
+  if (person !== "NEW") return person
+  return patient?.name === name ? (patientForm?.familyMemberId ?? null) : null
 }
 
 /** What we know about the chosen person. */

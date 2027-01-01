@@ -61,6 +61,7 @@ Admin     A2/A3 verify clinics | A4 approve UPI changes | A5/A6 complaints
 - Refund due within 3 working days (the mockups skip Sunday).
 - Moving a booking costs nothing. The fee is copied onto the booking, so later fee changes do not affect it.
 - Alert the patient at 3 people ahead. Remind reception about a payment after 30 minutes.
+- The clinic's payment type decides the steps after P5: pay at clinic goes to P9, UPI goes to P6. The owner sets it on O2 and changes it on O8. Patients never choose it.
 - A clinic UPI ID change needs admin approval; patients pay the old ID until then.
 - Feedback: once per completed visit. Doctors can reply or report, never delete.
 - Receptionists cannot see visit notes or reports, or change fee, timings or UPI ID.
@@ -150,7 +151,7 @@ Error shape: `{ "error": { "code": "SEAT_FULL", "message": "...", "fields": {} }
 | `GET /bookings?tab=upcoming` | P1 | Confirmed bookings from today on, the next visit first, at most 5: `{ "bookings": [] }` |
 | `GET /bookings/:id` | P5, P9 | Booking, token, status |
 | `POST /bookings/:id/extend` | P5 | "I need more time" |
-| `PUT /bookings/:id/patient` | P5 | Saves the patient; confirms if pay at clinic |
+| `PUT /bookings/:id/patient` | P5 | Saves the patient; confirms if pay at clinic, keeps the hold if UPI |
 | `POST /me/push-subscriptions` | P9 | "Turn on alerts"; can wait until Batch 3 |
 
 The 8 specializations are fixed values in `shared/doctors.ts`, so they need no endpoint. Their icons and names live in the frontend.
@@ -179,6 +180,8 @@ The 8 specializations are fixed values in `shared/doctors.ts`, so they need no e
   "estimatedAt": "...", "holdExpiresAt": "...", "serverNow": "...",
   "canExtend": true, // "I need more time" works once per hold
   "fee": 300, "paymentMode": "CLINIC", "patient": null, "doctor": {},
+  "patientForm": null, // during a hold: { "familyMemberId", "problems", "note" }, to fill in P5 again
+  "upi": null, // during a hold with a patient: { "id": "name@bank", "payeeName": "Sri Sai Clinic" }
   "clinic": { "id": "c1", "name": "Sri Sai Clinic", "address": "Main Road", "area": "Hanamkonda",
               "city": "Warangal", "latitude": 18.0072, "longitude": 79.5584 } } // "address" can be null
 
@@ -191,7 +194,7 @@ The 8 specializations are fixed values in `shared/doctors.ts`, so they need no e
   "problems": ["FEVER"], "note": "" } // FEVER, COUGH_COLD, PAIN, FOLLOW_UP
 ```
 
-Error codes: `SEAT_FULL` 409, `SESSION_CLOSED` 409, `UPI_NOT_READY` 409 (until Batch 2), `HOLD_EXPIRED` 410, `EXTEND_LIMIT` 409, `UNAUTHENTICATED` 401, `FORBIDDEN` 403, `VALIDATION` 422.
+Error codes: `SEAT_FULL` 409, `SESSION_CLOSED` 409, `UPI_NOT_READY` 409 (UPI booking is off, or the clinic has no UPI ID), `HOLD_EXPIRED` 410, `EXTEND_LIMIT` 409, `UNAUTHENTICATED` 401, `FORBIDDEN` 403, `VALIDATION` 422.
 
 **The hard part is `POST /bookings`.** Lock the session row in one database transaction, recount seats, assign the next token, insert the hold. Without the lock, two patients can get the same token. Treat a hold past `holdExpiresAt` as expired when counting; do not depend on a cleanup job. Run the countdown from `holdExpiresAt - serverNow`, not the phone clock.
 
@@ -251,7 +254,7 @@ Batch 1 is affected by #3, #4, #7 and #8.
 4. `POST /bookings`, then extend, patient and read.
 5. Replace the sample data with real calls, one page at a time.
 
-Batch 1 can book only pay-at-clinic doctors. For UPI doctors, disable "Book a token" until Batch 2.
+UPI doctors can be booked only with `UPI_BOOKING_ENABLED=true`. Keep it off for real patients until P7, P8 and R3 are built.
 
 ---
 

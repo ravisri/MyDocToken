@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { ApiError, apiGet, apiPost } from "@/lib/api-client"
 import { useLocationStore } from "@/stores/location-store"
+import { usePaymentStore } from "@/stores/payment-store"
 
 /** Where the signed-in user is kept in the query cache. */
 export const currentUserKey = ["me"]
@@ -58,6 +59,7 @@ export function useSignOut() {
         predicate: (query) => query.queryKey[0] !== currentUserKey[0],
       })
       useLocationStore.setState({ area: null, coordinates: null })
+      usePaymentStore.setState({ openedBookingId: null })
     },
   })
 }

@@ -17,7 +17,10 @@ export type CreateBookingRequest = { sessionId: string }
 
 export type Problem = "FEVER" | "COUGH_COLD" | "PAIN" | "FOLLOW_UP"
 
-/** PUT /bookings/:id/patient. Saves who is coming and confirms the booking. */
+/**
+ * PUT /bookings/:id/patient. Saves who is coming. Also confirms the booking when the clinic
+ * takes the fee at the desk. With UPI the seat stays held, and the patient pays next.
+ */
 export type SavePatientRequest = {
   /** null adds a new person, or the user themselves when relation is SELF. */
   familyMemberId: string | null
@@ -67,6 +70,13 @@ export type Booking = {
   }
   /** null until the patient details are saved. The problem is left out: only the clinic sees it. */
   patient: { name: string; age: number; phone: string } | null
+  /**
+   * The rest of what the patient typed, so that going back from the payment shows it again.
+   * Only while the seat is held: later, the problem and the note are for the clinic only.
+   */
+  patientForm: { familyMemberId: string | null; problems: Problem[]; note: string } | null
+  /** Where to pay. Only while the seat is held, and after the patient details are saved. */
+  upi: { id: string; payeeName: string } | null
 }
 
 /** GET /bookings?tab=upcoming. Confirmed bookings from today on, the next visit first. At most 5. */

@@ -43,18 +43,22 @@ const en = {
   } as Record<Problem, string>,
   note: "Anything else?",
 
-  heldFor: "Seat held for",
-  moreTime: "I need more time",
-  addingTime: "Adding time…",
-  /** Read out by screen readers only. */
-  twoMinutesLeft: "Your seat is held for 2 more minutes.",
-  timeAdded: "You have 10 more minutes.",
-  moreTimeFailed: "Could not add time. Please try again.",
-  pay: (fee: string) => `Pay ${fee} at the clinic`,
-  submit: "Get my token",
   saving: "Saving…",
-  saveFailed:
-    "Could not confirm your token. Check your internet and try again.",
+  /** What happens after this page depends on how the clinic takes the fee. */
+  next: {
+    CLINIC: {
+      pay: (fee: string) => `Pay ${fee} at the clinic`,
+      submit: "Get my token",
+      saveFailed:
+        "Could not confirm your token. Check your internet and try again.",
+    },
+    UPI: {
+      pay: (fee: string) => `Next, pay ${fee} by UPI`,
+      submit: "Continue to payment",
+      saveFailed:
+        "Could not save the details. Check your internet and try again.",
+    },
+  },
 }
 
 export type PatientDetailsText = typeof en
@@ -99,16 +103,19 @@ const te: PatientDetailsText = {
   },
   note: "ఇంకా ఏమైనా చెప్పాలా?",
 
-  heldFor: "సీటు ఉంచే సమయం",
-  moreTime: "ఇంకా సమయం కావాలి",
-  addingTime: "సమయం పెంచుతున్నాం…",
-  twoMinutesLeft: "మీ సీటు ఇంకా 2 నిమిషాలు మాత్రమే ఉంచుతాం.",
-  timeAdded: "మీకు ఇంకా 10 నిమిషాలు ఉన్నాయి.",
-  moreTimeFailed: "సమయం పెంచలేకపోయాం. మళ్లీ ప్రయత్నించండి.",
-  pay: (fee) => `క్లినిక్‌లో ${fee} చెల్లించండి`,
-  submit: "నా టోకెన్ తీసుకోండి",
   saving: "సేవ్ చేస్తున్నాం…",
-  saveFailed: "మీ టోకెన్ ఖరారు కాలేదు. ఇంటర్నెట్ చూసుకుని మళ్లీ ప్రయత్నించండి.",
+  next: {
+    CLINIC: {
+      pay: (fee) => `క్లినిక్‌లో ${fee} చెల్లించండి`,
+      submit: "నా టోకెన్ తీసుకోండి",
+      saveFailed: "మీ టోకెన్ ఖరారు కాలేదు. ఇంటర్నెట్ చూసుకుని మళ్లీ ప్రయత్నించండి.",
+    },
+    UPI: {
+      pay: (fee) => `తర్వాత, UPI తో ${fee} చెల్లించండి`,
+      submit: "చెల్లింపుకు వెళ్లండి",
+      saveFailed: "వివరాలు సేవ్ కాలేదు. ఇంటర్నెట్ చూసుకుని మళ్లీ ప్రయత్నించండి.",
+    },
+  },
 }
 
 export const patientDetailsText: Record<Language, PatientDetailsText> = {

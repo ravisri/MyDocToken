@@ -11,6 +11,8 @@ import { DoctorsPage } from "@/pages/DoctorsPage"
 import { HomePage } from "@/pages/HomePage"
 import { NotFoundPage } from "@/pages/NotFoundPage"
 import { PatientDetailsPage } from "@/pages/PatientDetailsPage"
+import { PaymentPage } from "@/pages/PaymentPage"
+import { PaymentProofPage } from "@/pages/PaymentProofPage"
 import { SignInPage } from "@/pages/SignInPage"
 import { TokenPage } from "@/pages/TokenPage"
 
@@ -39,6 +41,8 @@ export const router = createBrowserRouter([
             path: "/bookings/:bookingId/details",
             element: <PatientDetailsPage />,
           },
+          { path: "/bookings/:bookingId/pay", element: <PaymentPage /> },
+          { path: "/bookings/:bookingId/proof", element: <PaymentProofPage /> },
           { path: "/bookings/:bookingId", element: <TokenPage /> },
         ],
       },

@@ -11,6 +11,7 @@ import { db } from "../../db/client.js"
 import { clinics, doctors, feedback, sessions, type Session } from "../../db/schema.js"
 import { AppError } from "../../lib/app-error.js"
 import { addDays, getIndiaNow } from "../../lib/india-time.js"
+import { canBookOnline } from "../bookings/online-booking.js"
 import {
   countSeatsFor,
   estimateNextVisit,
@@ -47,6 +48,7 @@ export async function getDoctorProfile(doctorId: string): Promise<DoctorProfile>
     specialization: doctor.specialization,
     fee: doctor.fee,
     paymentMode: clinic.paymentMode,
+    canBookOnline: canBookOnline(clinic),
     clinic: {
       id: clinic.id,
       name: clinic.name,

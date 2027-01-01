@@ -12,6 +12,7 @@ import {
 import { AppError } from "../../lib/app-error.js"
 import { getIndiaNow } from "../../lib/india-time.js"
 import { saveFamilyMember } from "../family/family.service.js"
+import { checkCanBookOnline } from "./online-booking.js"
 import { countSeats, estimateNextVisit, getSessionStatus } from "./seats.js"
 
 const HOLD_MS = 10 * 60_000
@@ -31,14 +32,14 @@ export async function createBooking(userId: string, sessionId: string): Promise<
     await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("update")
     // The session: patients get their token one after another, so no two get the same one.
     const [row] = await tx
-      .select({ session: sessions, fee: doctors.fee, paymentMode: clinics.paymentMode })
+      .select({ session: sessions, fee: doctors.fee, clinic: clinics })
       .from(sessions)
       .innerJoin(doctors, eq(doctors.id, sessions.doctorId))
       .innerJoin(clinics, eq(clinics.id, doctors.clinicId))
       .where(eq(sessions.id, sessionId))
       .for("update", { of: sessions })
     if (!row) throw new AppError(404, "NOT_FOUND", "This session does not exist")
-    const { session, fee, paymentMode } = row
+    const { session, fee, clinic } = row
 
     const [oldHold] = await tx
       .select()
@@ -47,10 +48,7 @@ export async function createBooking(userId: string, sessionId: string): Promise<
     const isOldHoldLive = oldHold !== undefined && !isExpired(oldHold)
     if (isOldHoldLive && oldHold.sessionId === sessionId) return oldHold.id
 
-    // Batch 2 adds payment by UPI.
-    if (paymentMode === "UPI") {
-      throw new AppError(409, "UPI_NOT_READY", "This clinic cannot be booked online yet")
-    }
+    checkCanBookOnline(clinic)
     // Count only now: while this request waited for the lock, others may have taken seats.
     const counts = (await countSeats([sessionId], tx))(sessionId)
     const status = getSessionStatus(session, counts, getIndiaNow())
@@ -97,23 +95,23 @@ export async function extendHold(userId: string, bookingId: string): Promise<voi
   })
 }
 
-/** Saves who is coming and confirms the booking. For clinics that take the fee at the desk. */
+/**
+ * Saves who is coming. A clinic that takes the fee at the desk gets a confirmed booking at once.
+ * With UPI the seat stays held: only the clinic can confirm it, after it has checked the payment.
+ */
 export async function savePatient(
   userId: string,
   bookingId: string,
   request: SavePatientRequest
 ): Promise<void> {
   await db.transaction(async (tx) => {
-    const { paymentMode } = await lockLiveHold(tx, userId, bookingId)
-    // Batch 2 adds payment by UPI. Without this check, the seat would be given without payment.
-    if (paymentMode === "UPI") {
-      throw new AppError(409, "UPI_NOT_READY", "This clinic cannot be booked online yet")
-    }
+    const { clinic } = await lockLiveHold(tx, userId, bookingId)
+    checkCanBookOnline(clinic)
     const familyMemberId = await saveFamilyMember(tx, userId, request)
     await tx
       .update(bookings)
       .set({
-        status: "CONFIRMED",
+        status: clinic.paymentMode === "UPI" ? "HELD" : "CONFIRMED",
         familyMemberId,
         patientName: request.name,
         patientAge: request.age,
@@ -133,7 +131,7 @@ export async function savePatient(
 async function lockLiveHold(tx: Transaction, userId: string, bookingId: string) {
   await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("update")
   const [row] = await tx
-    .select({ booking: bookings, paymentMode: clinics.paymentMode })
+    .select({ booking: bookings, clinic: clinics })
     .from(bookings)
     .innerJoin(sessions, eq(sessions.id, bookings.sessionId))
     .innerJoin(doctors, eq(doctors.id, sessions.doctorId))
@@ -188,8 +186,11 @@ function selectBookings() {
 
 type BookingDetails = Awaited<ReturnType<typeof selectBookings>>[number]
 
-/** What the patient may see. The problem and note are left out: only the clinic sees them. */
+/** What the patient may see. After the hold, the problem and note are for the clinic only. */
 function toBooking({ booking, session, doctor, clinic }: BookingDetails): Booking {
+  const patient = getPatient(booking)
+  // The patient has given their details, and can still change them or pay.
+  const isEditable = patient !== null && booking.status === "HELD" && !isExpired(booking)
   return {
     id: booking.id,
     ref: `MDT-${booking.refNumber}`,
@@ -219,7 +220,18 @@ function toBooking({ booking, session, doctor, clinic }: BookingDetails): Bookin
       latitude: clinic.latitude,
       longitude: clinic.longitude,
     },
-    patient: getPatient(booking),
+    patient,
+    patientForm: isEditable
+      ? {
+          familyMemberId: booking.familyMemberId,
+          problems: booking.problems,
+          note: booking.note ?? "",
+        }
+      : null,
+    upi:
+      isEditable && clinic.paymentMode === "UPI" && clinic.upiId !== null
+        ? { id: clinic.upiId, payeeName: clinic.name }
+        : null,
   }
 }
 
