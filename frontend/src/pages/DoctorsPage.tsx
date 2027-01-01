@@ -5,8 +5,8 @@ import type {
   DoctorListResponse,
   DoctorSort,
 } from "@shared/doctors"
-import { ArrowLeft, MapPin } from "lucide-react"
-import { Link, useNavigate, useSearchParams } from "react-router-dom"
+import { MapPin } from "lucide-react"
+import { useNavigate, useSearchParams } from "react-router-dom"
 
 import { DOCTORS_PER_PAGE, useAreas, useDoctorList } from "@/api/doctors"
 import { AppButton } from "@/components/app/AppButton"
@@ -14,10 +14,10 @@ import { AppSelect } from "@/components/app/AppSelect"
 import { AppSwitch } from "@/components/app/AppSwitch"
 import { AreaSearchForm } from "@/components/app/AreaSearchForm"
 import { DoctorCard } from "@/components/app/DoctorCard"
-import { LanguageButton } from "@/components/app/LanguageButton"
 import { LoadingCards } from "@/components/app/LoadingCards"
 import { MessageCard } from "@/components/app/MessageCard"
 import { PatientLayout } from "@/components/app/PatientLayout"
+import { PhoneHeader } from "@/components/app/PhoneHeader"
 import { SpecializationFilter } from "@/components/app/SpecializationFilter"
 import {
   getDoctorListPath,
@@ -134,7 +134,7 @@ export function DoctorsPage() {
     <PatientLayout section="home">
       <div className="rounded-b-xl bg-feather text-feather-foreground md:rounded-none">
         <div className="mx-auto max-w-300 px-4 pt-3 pb-5 md:flex md:flex-wrap md:items-center md:justify-between md:gap-x-8 md:gap-y-4 md:px-6 md:py-8">
-          <PhoneHeader text={text} />
+          <PhoneHeader backTo="/" backLabel={text.backToHome} />
           <h1
             ref={titleRef}
             tabIndex={-1}
@@ -216,23 +216,6 @@ function getPlaceLabel(
   return nearestArea
     ? text.near(`${nearestArea.name}, ${nearestArea.city}`)
     : text.yourLocation
-}
-
-/** On desktop, PatientLayout shows the top menu instead. */
-function PhoneHeader({ text }: { text: DoctorsText }) {
-  return (
-    <header className="flex items-center gap-3 md:hidden">
-      <Link
-        to="/"
-        aria-label={text.backToHome}
-        className="flex size-(--control) shrink-0 items-center justify-center rounded-full bg-card text-card-foreground hover:bg-accent"
-      >
-        <ArrowLeft className="size-5" aria-hidden />
-      </Link>
-      <p className="grow type-heading">MyDocToken</p>
-      <LanguageButton className="border-transparent px-4 max-[22rem]:[&>svg]:hidden" />
-    </header>
-  )
 }
 
 type PlaceBoxProps = {

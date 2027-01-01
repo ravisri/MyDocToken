@@ -58,3 +58,80 @@ export type DoctorListResponse = {
   /** Area of the closest clinic within 25 km. null without a location, or when none is near. */
   nearestArea: { name: string; city: string } | null
 }
+
+/** One usual session, such as the evening from "17:00" to "20:00". */
+export type DoctorTiming = { type: SessionType; start: string; end: string }
+
+/** GET /doctors/:id. Seats change often, so they come from /doctors/:id/availability. */
+export type DoctorProfile = {
+  id: string
+  name: string
+  specialization: Specialization
+  /** In rupees */
+  fee: number
+  paymentMode: PaymentMode
+  clinic: {
+    id: string
+    name: string
+    /** Street, without the area. null when the clinic gave none. */
+    address: string | null
+    area: string
+    city: string
+    latitude: number
+    longitude: number
+    isVerified: boolean
+  }
+  /** null when nobody has given feedback yet. The average has one decimal. */
+  rating: { average: number; count: number } | null
+  /** Weekdays the doctor works: 0 is Sunday. Both lists are empty when no day is planned. */
+  timings: { weekdays: number[]; sessions: DoctorTiming[] }
+}
+
+/** ENDED: the time has passed. FULL: no seats left. OPEN: can be booked. */
+export type SessionStatus = "OPEN" | "FULL" | "ENDED"
+
+export type SessionAvailability = DoctorTiming & {
+  id: string
+  status: SessionStatus
+  /** capacity = confirmed + pending + held + seatsLeft */
+  capacity: number
+  confirmed: number
+  /** UPI payment sent, not yet approved by the clinic. */
+  pending: number
+  /** Kept for 10 minutes while a patient fills in the details. */
+  held: number
+  seatsLeft: number
+}
+
+export type DayAvailability = {
+  date: string
+  /** Earliest first. Empty when the doctor is not in that day. */
+  sessions: SessionAvailability[]
+}
+
+/** GET /doctors/:id/availability */
+export type DoctorAvailabilityResponse = {
+  /** Time of this answer, in ISO format. */
+  serverNow: string
+  /** Today in India, like "2026-12-31". */
+  serverDate: string
+  /** One item for every day asked for. */
+  days: DayAvailability[]
+}
+
+/** One patient's review. The name is short, such as "Suresh K.", to protect the patient. */
+export type DoctorReview = {
+  id: string
+  patientName: string
+  /** 1 to 5 */
+  rating: number
+  comment: string | null
+  doctorReply: string | null
+}
+
+/** GET /doctors/:id/feedback. Newest first. */
+export type DoctorFeedbackResponse = {
+  reviews: DoctorReview[]
+  /** All reviews of this doctor, on every page. */
+  total: number
+}

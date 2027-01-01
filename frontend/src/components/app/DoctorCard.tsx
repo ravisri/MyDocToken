@@ -1,11 +1,13 @@
 import type { DoctorCard as Doctor } from "@shared/doctors"
 import { cn } from "cn"
 import { CalendarDays, ChevronRight, Clock, Ticket, Wallet } from "lucide-react"
-import { Link } from "react-router-dom"
+import { Link, useLocation } from "react-router-dom"
 
 import { doctorCardText } from "@/components/app/doctor-card-text"
 import { specializations } from "@/components/app/specializations"
+import type { DoctorLinkState } from "@/lib/doctor-link-state"
 import { formatSessionDay, formatTimeRange } from "@/lib/format-session"
+import { getInitial } from "@/lib/get-initial"
 import { useLanguageStore, type Language } from "@/stores/language-store"
 
 /** From this many tokens down, the card says "Only". */
@@ -27,12 +29,18 @@ export function DoctorCard({
   const language = useLanguageStore((state) => state.language)
   const text = doctorCardText[language]
   const { today } = doctor
+  const { pathname } = useLocation()
+  const linkState: DoctorLinkState = {
+    from: pathname === "/" ? "home" : "doctors",
+    distanceKm: doctor.distanceKm,
+  }
   const hasSeats = today !== null && today.seatsLeft > 0
   const BandIcon = hasSeats ? Ticket : CalendarDays
 
   return (
     <Link
       to={`/doctors/${doctor.id}`}
+      state={linkState}
       className="flex h-full flex-col overflow-hidden rounded-xl border bg-card text-card-foreground hover:border-primary"
     >
       <div className="flex flex-col gap-3 p-4">
@@ -105,9 +113,4 @@ function getAvailability(
     nextAvailable && formatSessionDay(nextAvailable, serverDate, language)
   if (today) return nextDay ? text.fullNext(nextDay) : text.fullToday
   return nextDay ? text.next(nextDay) : text.noOpenDays
-}
-
-/** "Dr. Lakshmi Rao" becomes "L" */
-function getInitial(name: string) {
-  return name.replace(/^dr\.?\s+/i, "").charAt(0)
 }

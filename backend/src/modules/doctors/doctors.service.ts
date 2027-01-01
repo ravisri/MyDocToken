@@ -12,7 +12,7 @@ import { addDays, getIndiaNow } from "../../lib/india-time.js"
 
 const NEARBY_KM = 25
 /** Patients can book today and the next 7 days. */
-const DAYS_AHEAD = 7
+export const DAYS_AHEAD = 7
 
 type Location = { lat: number; lng: number }
 
@@ -230,6 +230,6 @@ function summarizeSessions(
  * P4 adds the bookings table. Subtract confirmed, pending and held seats here then,
  * and in tokensToday(). "Tokens today" on P2 should then also skip full doctors.
  */
-function countSeatsLeft(session: Session): number {
+export function countSeatsLeft(session: Session): number {
   return session.capacity
 }

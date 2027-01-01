@@ -5,3 +5,9 @@ export const API_BASE_URL = (
 
 /** Public ID that tells Google which app is asking. Empty until it is set in .env. */
 export const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID ?? ""
+
+/**
+ * Opens directions in a map. {lat} and {lng} become the clinic's position.
+ * Empty hides the "Get directions" button.
+ */
+export const DIRECTIONS_URL = import.meta.env.VITE_DIRECTIONS_URL ?? ""

@@ -5,6 +5,7 @@ import {
 } from "react-router-dom"
 
 import { RequireSignIn } from "@/components/app/RequireSignIn"
+import { DoctorProfilePage } from "@/pages/DoctorProfilePage"
 import { DoctorsPage } from "@/pages/DoctorsPage"
 import { HomePage } from "@/pages/HomePage"
 import { NotFoundPage } from "@/pages/NotFoundPage"
@@ -29,6 +30,7 @@ export const router = createBrowserRouter([
         children: [
           { path: "/", element: <HomePage /> },
           { path: "/doctors", element: <DoctorsPage /> },
+          { path: "/doctors/:doctorId", element: <DoctorProfilePage /> },
         ],
       },
 

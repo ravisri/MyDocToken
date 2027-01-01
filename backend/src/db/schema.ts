@@ -1,4 +1,6 @@
+import { sql } from "drizzle-orm"
 import {
+  check,
   date,
   doublePrecision,
   index,
@@ -54,11 +56,15 @@ export const sessionTypeEnum = pgEnum("session_type", ["MORNING", "EVENING"])
 export const clinics = pgTable("clinics", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
+  // Street, without the area and city.
+  address: text("address"),
   area: text("area").notNull(),
   city: text("city").notNull(),
   latitude: doublePrecision("latitude").notNull(),
   longitude: doublePrecision("longitude").notNull(),
   paymentMode: paymentModeEnum("payment_mode").notNull(),
+  // When our admin checked the clinic. Empty until then.
+  verifiedAt: timestamp("verified_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 })
 
@@ -95,6 +101,30 @@ export const sessions = pgTable(
   },
   // Also makes "sessions of this doctor from this date" a fast lookup.
   (table) => [unique("sessions_doctor_date_type_key").on(table.doctorId, table.date, table.type)]
+)
+
+/**
+ * What patients say about a doctor. Batch 6 adds the link to the visit, so that only
+ * patients who visited can write, once per visit.
+ */
+export const feedback = pgTable(
+  "feedback",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    doctorId: uuid("doctor_id")
+      .notNull()
+      .references(() => doctors.id),
+    // Everyone can read this, so it is a short name: "Suresh K."
+    patientName: text("patient_name").notNull(),
+    rating: integer("rating").notNull(),
+    comment: text("comment"),
+    doctorReply: text("doctor_reply"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("feedback_doctor_created_idx").on(table.doctorId, table.createdAt),
+    check("feedback_rating_check", sql`${table.rating} between 1 and 5`),
+  ]
 )
 
 export type User = typeof users.$inferSelect

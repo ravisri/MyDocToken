@@ -86,7 +86,7 @@ Only sign-in, privacy and terms are public. This differs from the mockups, where
 | P5 | `/bookings/:bookingId/details` | User, owner | P9 (clinic) or P6 (UPI) |
 | P9 | `/bookings/:bookingId` | User, owner | P10, P12 |
 
-- S1 is built without the mockup's doctor summary, back link and "Not now" button. Add them with P3, when there is a doctor to show.
+- S1 leaves out the mockup's doctor summary, back link and "Not now" button. Doctors are visible only after sign-in, so a signed-out visitor has no doctor to show or page to return to.
 - Keep P2 filters in the URL so Back from P3 restores the list.
 - `next` must accept only internal paths starting with a single `/`; otherwise it is an open redirect.
 - Booking pages load the booking, then redirect by status. Example: opening `/details` on a `CONFIRMED` booking goes to P9.
@@ -163,9 +163,10 @@ The 8 specializations are fixed values in `shared/doctors.ts`, so they need no e
   "today": { "start": "17:00", "end": "20:00", "seatsLeft": 19 },
   "nextAvailable": null } // when today is full or closed: { "date": "2027-01-01", "type": "MORNING" }
 
-// GET /doctors/:id/availability  item
-{ "date": "2026-12-31", "closed": false, "sessions": [
-  { "id": "s1", "type": "EVENING", "start": "17:00", "end": "20:00", "bookable": true,
+// GET /doctors/:id/availability  item of "days". The answer also has "serverNow" and "serverDate".
+// "status" is OPEN, FULL or ENDED. P4 adds "nextToken" and "estimatedAt". A closed day has no sessions.
+{ "date": "2026-12-31", "sessions": [
+  { "id": "s1", "type": "EVENING", "start": "17:00", "end": "20:00", "status": "OPEN",
     "capacity": 40, "confirmed": 18, "pending": 3, "held": 0, "seatsLeft": 19,
     "nextToken": 22, "estimatedAt": "2026-12-31T18:35:00+05:30" } ] }
 

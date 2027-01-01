@@ -3,7 +3,12 @@ import { z } from "zod"
 import type { AreaListResponse } from "../../../../shared/doctors.js"
 import { specializationEnum } from "../../db/schema.js"
 import { requireUser } from "../auth/session.js"
-import { listAreas, listDoctors } from "./doctors.service.js"
+import {
+  getDoctorAvailability,
+  getDoctorProfile,
+  listDoctorFeedback,
+} from "./doctor-profile.service.js"
+import { DAYS_AHEAD, listAreas, listDoctors } from "./doctors.service.js"
 
 export const doctorRoutes = Router()
 
@@ -25,6 +30,18 @@ const doctorListSchema = z
     path: ["lat"],
     error: "Send lat and lng together",
   })
+
+const doctorIdSchema = z.object({ doctorId: z.uuid() })
+
+const availabilitySchema = z.object({
+  from: z.iso.date().optional(),
+  days: numberText.pipe(z.number().int().min(1).max(31)).default(DAYS_AHEAD + 1),
+})
+
+const feedbackSchema = z.object({
+  page: numberText.pipe(z.number().int().min(1).max(1000)).default(1),
+  limit: numberText.pipe(z.number().int().min(1).max(50)).default(10),
+})
 
 doctorRoutes.get("/areas", async (req, res) => {
   await requireUser(req)
@@ -48,4 +65,22 @@ doctorRoutes.get("/doctors", async (req, res) => {
       limit,
     })
   )
+})
+
+doctorRoutes.get("/doctors/:doctorId", async (req, res) => {
+  await requireUser(req)
+  const { doctorId } = doctorIdSchema.parse(req.params)
+  res.json(await getDoctorProfile(doctorId))
+})
+
+doctorRoutes.get("/doctors/:doctorId/availability", async (req, res) => {
+  await requireUser(req)
+  const { doctorId } = doctorIdSchema.parse(req.params)
+  res.json(await getDoctorAvailability(doctorId, availabilitySchema.parse(req.query)))
+})
+
+doctorRoutes.get("/doctors/:doctorId/feedback", async (req, res) => {
+  await requireUser(req)
+  const { doctorId } = doctorIdSchema.parse(req.params)
+  res.json(await listDoctorFeedback(doctorId, feedbackSchema.parse(req.query)))
 })

@@ -22,6 +22,7 @@ Locally, settings live in `.env` files (copy `.env.example`). On a host, add the
 |---|---|---|
 | `VITE_API_BASE_URL` | `/api/v1` | API address. Fixed at build time, so rebuild after changing it |
 | `VITE_GOOGLE_CLIENT_ID` | | Needed for sign-in. Same value as `GOOGLE_CLIENT_ID`. Fixed at build time |
+| `VITE_DIRECTIONS_URL` | | Map address for "Get directions", with `{lat}` and `{lng}` in it. Empty hides the button. See `.env.example`. Fixed at build time |
 | `API_PROXY_TARGET` | `http://localhost:4000` | Backend used by `npm run dev` |
 
 ## Google sign-in
@@ -50,7 +51,7 @@ Use `/api/v1/health` yourself to confirm the database is connected. Do not give 
 
 ## Sample data
 
-`cd backend && npm run db:seed` adds sample clinics, doctors and two weeks of sessions. Run `npm run db:migrate` first. Run the seed again when its dates run out.
+`cd backend && npm run db:seed` adds sample clinics, doctors, reviews and two weeks of sessions. Run `npm run db:migrate` first. Run the seed again when its dates run out.
 
 Use it only on a development database. It stops if it finds a clinic it did not add itself, but an empty live database would still get the sample doctors.
 

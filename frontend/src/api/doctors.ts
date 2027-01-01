@@ -1,7 +1,14 @@
-import type { AreaListResponse, DoctorListResponse } from "@shared/doctors"
+import type {
+  AreaListResponse,
+  DoctorAvailabilityResponse,
+  DoctorFeedbackResponse,
+  DoctorListResponse,
+  DoctorProfile,
+} from "@shared/doctors"
 import {
   keepPreviousData,
   queryOptions,
+  useInfiniteQuery,
   useQueries,
   useQuery,
 } from "@tanstack/react-query"
@@ -82,4 +89,48 @@ export function useDoctorList(filters: DoctorFilters) {
   })
 
   return { firstPage, morePages }
+}
+
+/** One doctor's profile. Seats and reviews have their own requests below. */
+export function useDoctor(doctorId: string) {
+  return useQuery({
+    queryKey: ["doctor", doctorId],
+    queryFn: ({ signal }) =>
+      apiGet<DoctorProfile>(getDoctorPath(doctorId), { signal }),
+  })
+}
+
+/** Seats for today and the next 7 days. Updates every minute while the page is open. */
+export function useDoctorAvailability(doctorId: string) {
+  return useQuery({
+    queryKey: ["doctor", doctorId, "availability"],
+    queryFn: ({ signal }) =>
+      apiGet<DoctorAvailabilityResponse>(
+        `${getDoctorPath(doctorId)}/availability`,
+        { signal }
+      ),
+    refetchInterval: 60_000,
+  })
+}
+
+const REVIEWS_PER_PAGE = 10
+
+/** Reviews, newest first. fetchNextPage() adds the next ten. */
+export function useDoctorFeedback(doctorId: string) {
+  return useInfiniteQuery({
+    queryKey: ["doctor", doctorId, "feedback"],
+    queryFn: ({ pageParam, signal }) =>
+      apiGet<DoctorFeedbackResponse>(`${getDoctorPath(doctorId)}/feedback`, {
+        params: { page: pageParam, limit: REVIEWS_PER_PAGE },
+        signal,
+      }),
+    initialPageParam: 1,
+    getNextPageParam: ({ total }, _pages, page) =>
+      page * REVIEWS_PER_PAGE < total ? page + 1 : undefined,
+  })
+}
+
+/** The ID comes from the address bar, so it can hold any characters. */
+function getDoctorPath(doctorId: string) {
+  return `/doctors/${encodeURIComponent(doctorId)}`
 }

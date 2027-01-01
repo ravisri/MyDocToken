@@ -5,21 +5,40 @@ import type { Language } from "@/stores/language-store"
 const DAY_MS = 24 * 60 * 60 * 1000
 
 const words = {
-  en: { tomorrow: "tomorrow", MORNING: "morning", EVENING: "evening" },
-  te: { tomorrow: "రేపు", MORNING: "ఉదయం", EVENING: "సాయంత్రం" },
+  en: {
+    today: "this",
+    tomorrow: "tomorrow",
+    MORNING: "morning",
+    EVENING: "evening",
+    everyDay: "Every day",
+    dayRange: (first: string, last: string) => `${first} to ${last}`,
+  },
+  te: {
+    today: "ఈ రోజు",
+    tomorrow: "రేపు",
+    MORNING: "ఉదయం",
+    EVENING: "సాయంత్రం",
+    everyDay: "ప్రతి రోజు",
+    dayRange: (first: string, last: string) => `${first} నుంచి ${last} వరకు`,
+  },
 }
 
-/** "17:00" and "20:00" become "5–8 pm", or "సాయంత్రం 5–8" in Telugu. */
+/**
+ * "17:00" and "20:00" become "5–8 pm", or "సాయంత్రం 5–8" in Telugu.
+ * Use withDayPart: false when the text beside it already says morning or evening.
+ */
 export function formatTimeRange(
   start: string,
   end: string,
-  language: Language
+  language: Language,
+  { withDayPart = true } = {}
 ): string {
   const from = toClockTime(start)
   const to = toClockTime(end)
 
   if (language === "te") {
-    return `${getTeluguDayPart(start)} ${from.time}–${to.time}`
+    const range = `${from.time}–${to.time}`
+    return withDayPart ? `${getTeluguDayPart(start)} ${range}` : range
   }
   return from.period === to.period
     ? `${from.time}–${to.time} ${to.period}`
@@ -46,6 +65,53 @@ export function formatSessionDay(
         timeZone: "UTC",
       })
   return `${day} ${text[session.type]}`
+}
+
+/** The same day as a title: "This evening", "Tomorrow morning" or "Mon, 4 Jan morning". */
+export function formatSessionTitle(
+  session: { date: string; type: SessionType },
+  serverDate: string,
+  language: Language
+): string {
+  const text = words[language]
+  const day =
+    session.date === serverDate
+      ? `${text.today} ${text[session.type]}`
+      : formatSessionDay(session, serverDate, language)
+  return day.charAt(0).toUpperCase() + day.slice(1)
+}
+
+/** [1, 2, 3, 4, 5, 6] becomes "Monday to Saturday", and [1, 4] "Monday and Thursday". */
+export function formatWeekdays(weekdays: number[], language: Language): string {
+  const text = words[language]
+  if (weekdays.length === 7) return text.everyDay
+
+  // The week starts on Monday here, so Sunday (0) counts as day 7.
+  const days = weekdays.map((day) => day || 7).sort((a, b) => a - b)
+  const names = days.map((day) => getWeekdayName(day, language))
+  const first = days[0] ?? 0
+  const isOneRun = days.every((day, index) => day === first + index)
+
+  return days.length > 2 && isOneRun
+    ? text.dayRange(names[0] ?? "", names.at(-1) ?? "")
+    : new Intl.ListFormat(`${language}-IN`).format(names)
+}
+
+/** The time in India, like "10:42 am". The value is an ISO date and time. */
+export function formatClock(value: string, language: Language): string {
+  return new Date(value).toLocaleTimeString(`${language}-IN`, {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "Asia/Kolkata",
+  })
+}
+
+function getWeekdayName(day: number, language: Language) {
+  // 1 January 2024 was a Monday.
+  return new Date(Date.UTC(2024, 0, day)).toLocaleDateString(
+    `${language}-IN`,
+    { weekday: "long", timeZone: "UTC" }
+  )
 }
 
 /** "17:30" becomes { time: "5:30", period: "pm" } */

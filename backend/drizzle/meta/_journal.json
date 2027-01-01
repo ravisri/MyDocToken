@@ -15,6 +15,13 @@
       "when": 1798809377738,
       "tag": "0001_clinics_doctors_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798816563575,
+      "tag": "0002_doctor_profile",
+      "breakpoints": true
     }
   ]
 }
