@@ -47,17 +47,11 @@ function isApiErrorBody(body: unknown): body is ApiErrorBody {
   )
 }
 
-/** T is the response type from shared/. Pass signal so TanStack Query can cancel old requests. */
-export async function apiGet<T>(
-  path: string,
-  options: { params?: QueryParams; signal?: AbortSignal } = {}
-): Promise<T> {
+/** Sends the request and turns every kind of failure into an ApiError. */
+async function request<T>(url: string, options: RequestInit): Promise<T> {
   let response: Response
   try {
-    response = await fetch(buildUrl(path, options.params), {
-      credentials: "include",
-      signal: options.signal,
-    })
+    response = await fetch(url, { ...options, credentials: "include" })
   } catch (error) {
     if (options.signal?.aborted) throw error
     throw new ApiError(0, "NETWORK", "Could not reach the server")
@@ -79,4 +73,21 @@ export async function apiGet<T>(
   }
 
   return body as T
+}
+
+/** T is the response type from shared/. Pass signal so TanStack Query can cancel old requests. */
+export function apiGet<T>(
+  path: string,
+  options: { params?: QueryParams; signal?: AbortSignal } = {}
+): Promise<T> {
+  return request<T>(buildUrl(path, options.params), { signal: options.signal })
+}
+
+/** T is the response type from shared/. The body is sent as JSON. */
+export function apiPost<T>(path: string, body: object): Promise<T> {
+  return request<T>(buildUrl(path), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  })
 }

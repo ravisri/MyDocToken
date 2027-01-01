@@ -13,13 +13,26 @@ Locally, settings live in `.env` files (copy `.env.example`). On a host, add the
 | `DATABASE_URL` | Yes | | PostgreSQL address |
 | `DATABASE_MIGRATION_URL` | No | `DATABASE_URL` | Direct (not pooled) address for migrations |
 | `DATABASE_POOL_MAX` | No | 5 | Most database connections per running server |
+| `GOOGLE_CLIENT_ID` | Yes | | Google sign-in ID |
+| `GOOGLE_CLIENT_SECRET` | Yes | | Google sign-in secret. Never put it in the frontend |
 | `CORS_ORIGINS` | No | empty | Sites that call the API directly, separated by commas |
 | `PORT` | No | 4000 | Most hosts set this |
 
 | Frontend | Default | Purpose |
 |---|---|---|
 | `VITE_API_BASE_URL` | `/api/v1` | API address. Fixed at build time, so rebuild after changing it |
+| `VITE_GOOGLE_CLIENT_ID` | | Needed for sign-in. Same value as `GOOGLE_CLIENT_ID`. Fixed at build time |
 | `API_PROXY_TARGET` | `http://localhost:4000` | Backend used by `npm run dev` |
+
+## Google sign-in
+
+1. In Google Cloud Console, create a project and fill in the OAuth consent screen. Scopes: `openid`, `email`, `profile`.
+2. While the app is in testing mode, add each tester's email as a test user.
+3. Create an OAuth Client ID of type **Web application**.
+4. Under **Authorised JavaScript origins**, add every address the website runs on, such as `http://localhost:5173` and your live address. Leave the redirect URIs empty.
+5. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in the backend, and `VITE_GOOGLE_CLIENT_ID` in the frontend.
+
+When the website moves to a new address, repeat step 4. Otherwise sign-in stops working there.
 
 ## Backend commands
 
@@ -67,7 +80,7 @@ Keep `DATABASE_POOL_MAX` x number of running servers below the provider's connec
 
 **Option B, direct.** Set `VITE_API_BASE_URL` to the full address, such as `https://api.example.com/api/v1`, and rebuild the frontend. Add the website's address to `CORS_ORIGINS` and restart the backend.
 
-Sign-in will use a cookie. With option B, browsers may block it when the website and API are on two unrelated free domains. Use option A, or one domain of your own, such as `example.com` and `api.example.com`.
+Sign-in uses a cookie that browsers send only over HTTPS (or on `localhost`). With option B, browsers may block it when the website and API are on two unrelated free domains. Use option A, or one domain of your own, such as `example.com` and `api.example.com`.
 
 ## Speed
 

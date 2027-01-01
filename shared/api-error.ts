@@ -1,6 +1,7 @@
 /** Every error code the API can send. Add a code here before using it in the backend. */
 export type ApiErrorCode =
   | "VALIDATION"
+  | "UNAUTHENTICATED"
   | "NOT_FOUND"
   | "SERVICE_UNAVAILABLE"
   | "INTERNAL"

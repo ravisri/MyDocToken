@@ -15,7 +15,7 @@ Routes, API paths and status names below are proposals. The behaviour comes from
 ## 1. Application flow
 
 ```
-Patient   P1 Home > P2 Doctors > P3 Profile > S1 Sign in > P4 Date/session
+Patient   S1 Sign in > P1 Home > P2 Doctors > P3 Profile > P4 Date/session
           > [seat held 10 min] > P5 Patient details
               |- pay at clinic -------------------------> P9 Token
               '- UPI: P6 Pay > P7 Proof > P8 Status ----> P9 Token
@@ -72,18 +72,21 @@ Once a seat is held, the booking has an ID. Every later step uses that ID, so re
 
 **Guards:** Public, User (signed in), Role (staff of the active clinic), Admin.
 
+Only sign-in, privacy and terms are public. This differs from the mockups, where patients see doctors before signing in.
+
 ### Batch 1
 
 | Page | Route | Guard | Goes to |
 |---|---|---|---|
-| P1 | `/` | Public | P2, P3, O1 |
-| P2 | `/doctors?area=&lat=&lng=&spec=&today=1&sort=nearest` | Public | P3 |
-| P3 | `/doctors/:doctorId` | Public | P4, through S1 if signed out |
+| P1 | `/` | User | P2, P3, O1 |
+| P2 | `/doctors?area=&lat=&lng=&spec=&today=1&sort=nearest` | User | P3 |
+| P3 | `/doctors/:doctorId` | User | P4 |
 | S1 | `/sign-in?next=` | Guest | `next`, or S2 if several roles |
 | P4 | `/doctors/:doctorId/book?date=&session=` | User | creates hold > P5 |
 | P5 | `/bookings/:bookingId/details` | User, owner | P9 (clinic) or P6 (UPI) |
 | P9 | `/bookings/:bookingId` | User, owner | P10, P12 |
 
+- S1 is built without the mockup's doctor summary, back link and "Not now" button. Add them with P3, when there is a doctor to show.
 - Keep P2 filters in the URL so Back from P3 restores the list.
 - `next` must accept only internal paths starting with a single `/`; otherwise it is an open redirect.
 - Booking pages load the booking, then redirect by status. Example: opening `/details` on a `CONFIRMED` booking goes to P9.
@@ -140,7 +143,7 @@ Error shape: `{ "error": { "code": "SEAT_FULL", "message": "...", "fields": {} }
 | `GET /doctors/:id` | P3 | Profile, clinic, timings, rating |
 | `GET /doctors/:id/feedback?page=` | P3 | Reviews and replies |
 | `GET /doctors/:id/availability?from=&days=8` | P3, P4 | Sessions, seats left, next token, estimate |
-| `POST /auth/google` | S1 | Verifies the Google ID token, sets an httpOnly cookie |
+| `POST /auth/google` | S1 | Swaps the one-time code from Google's popup for the user's name and email, sets an httpOnly cookie |
 | `GET /me` / `POST /auth/logout` | all | User, roles, language |
 | `GET /me/family` | P5 | People to choose from |
 | `POST /bookings` | P4 | Creates the 10-minute hold |
@@ -240,7 +243,7 @@ Batch 1 can book only pay-at-clinic doctors. For UPI doctors, disable "Book a to
 ## Verification
 
 Checks for the Batch 1 build:
-- Signed out, go P1 to P9; sign-in returns you to P4 for the same doctor.
+- Signed out, open a P3 link: sign-in comes first, then returns you to the same doctor. Continue to P9.
 - Send 50 parallel `POST /bookings` for a session with 10 seats: exactly 10 succeed, with 10 different tokens.
 - Let a hold expire: the seat returns and P5 shows the expired message.
 - Refresh on P5 and P9; open another user's booking ID and get 403.

@@ -6,6 +6,8 @@ const databaseUrl = z.url({
   error: "must be a PostgreSQL connection string (see .env.example)",
 })
 
+const requiredText = z.string({ error: "is required (see .env.example)" })
+
 /** "https://a.com, https://b.com" becomes ["https://a.com", "https://b.com"] */
 const originList = z
   .string()
@@ -32,6 +34,8 @@ const envSchema = z.object({
   DATABASE_URL: databaseUrl,
   DATABASE_MIGRATION_URL: databaseUrl.optional(),
   DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(5),
+  GOOGLE_CLIENT_ID: requiredText,
+  GOOGLE_CLIENT_SECRET: requiredText,
   CORS_ORIGINS: originList,
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
 })

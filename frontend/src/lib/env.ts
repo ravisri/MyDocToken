@@ -1,4 +1,7 @@
-/** The only place that knows the API address. */
+/** The only file that reads frontend settings. */
 export const API_BASE_URL = (
   import.meta.env.VITE_API_BASE_URL || "/api/v1"
 ).replace(/\/+$/, "")
+
+/** Public ID that tells Google which app is asking. Empty until it is set in .env. */
+export const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID ?? ""

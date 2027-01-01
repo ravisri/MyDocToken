@@ -1,7 +1,9 @@
+import cookieParser from "cookie-parser"
 import cors from "cors"
 import express from "express"
 import { env } from "./config/env.js"
 import { errorHandler, notFound } from "./middleware/errors.js"
+import { authRoutes } from "./modules/auth/auth.routes.js"
 import { healthRoutes } from "./modules/health/health.routes.js"
 
 export const app = express()
@@ -21,8 +23,10 @@ if (env.CORS_ORIGINS.length > 0) {
 }
 
 app.use(express.json())
+app.use(cookieParser())
 
 app.use("/api/v1", healthRoutes)
+app.use("/api/v1", authRoutes)
 
 // Keep these two last: Express runs them only when nothing above answered.
 app.use(notFound)
