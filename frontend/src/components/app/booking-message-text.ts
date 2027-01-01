@@ -9,6 +9,9 @@ const en = {
     "A seat is held for 10 minutes, or until you choose another session.",
   chooseAgain: "Choose again",
 
+  cancelled: "This booking was cancelled",
+  cancelledDetail: "You can book a new token at any time.",
+
   loading: "Loading…",
   notFound: "We could not find this booking",
   notFoundDetail:
@@ -28,6 +31,9 @@ const te: BookingMessageText = {
   released: "మీ సీటు ఇప్పుడు మీకు లేదు",
   releasedDetail: "సీటును 10 నిమిషాలు, లేదా మీరు వేరే సమయం ఎంచుకునే వరకు ఉంచుతాం.",
   chooseAgain: "మళ్లీ ఎంచుకోండి",
+
+  cancelled: "ఈ బుకింగ్ రద్దయింది",
+  cancelledDetail: "మీరు ఎప్పుడైనా కొత్త టోకెన్ తీసుకోవచ్చు.",
 
   loading: "లోడ్ అవుతోంది…",
   notFound: "ఈ బుకింగ్ దొరకలేదు",

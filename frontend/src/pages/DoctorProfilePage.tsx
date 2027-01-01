@@ -243,7 +243,7 @@ function DoctorDetails({ doctor, text }: DoctorDetailsProps) {
       </div>
       <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(18.75rem,100%),1fr))] gap-4 md:gap-6">
         <TimingsCard doctorId={id} timings={timings} text={text} />
-        <ClinicCard clinic={clinic} text={text} />
+        <ClinicCard clinic={clinic} />
         <div className="col-span-full min-w-0">
           <ReviewsCard doctorId={id} doctorName={name} text={text} />
         </div>

@@ -2,11 +2,19 @@ import { Router } from "express"
 import { z } from "zod"
 import { problemEnum, relationEnum } from "../../db/schema.js"
 import { requireUser } from "../auth/session.js"
-import { createBooking, extendHold, getBooking, savePatient } from "./bookings.service.js"
+import {
+  createBooking,
+  extendHold,
+  getBooking,
+  getUpcomingBookings,
+  savePatient,
+} from "./bookings.service.js"
 
 export const bookingRoutes = Router()
 
 const createBookingSchema = z.object({ sessionId: z.uuid() })
+// P11 adds the past bookings.
+const bookingListSchema = z.object({ tab: z.literal("upcoming") })
 const bookingIdSchema = z.object({ bookingId: z.uuid() })
 const savePatientSchema = z.object({
   familyMemberId: z.uuid().nullable(),
@@ -24,6 +32,12 @@ bookingRoutes.post("/bookings", async (req, res) => {
   const { sessionId } = createBookingSchema.parse(req.body)
   const bookingId = await createBooking(user.id, sessionId)
   res.status(201).json(await getBooking(user.id, bookingId))
+})
+
+bookingRoutes.get("/bookings", async (req, res) => {
+  const user = await requireUser(req)
+  bookingListSchema.parse(req.query)
+  res.json({ bookings: await getUpcomingBookings(user.id) })
 })
 
 bookingRoutes.get("/bookings/:bookingId", async (req, res) => {

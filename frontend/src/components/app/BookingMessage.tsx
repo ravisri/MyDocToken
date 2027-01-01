@@ -30,7 +30,7 @@ type BookingMessageProps = {
   onRetry: () => void
 }
 
-/** The whole page when there is no booking to show: loading, released, not found or failed. */
+/** The whole page when there is no booking to show: loading, released, cancelled, not found or failed. */
 export function BookingMessage({
   section,
   booking,
@@ -78,6 +78,13 @@ export function BookingMessage({
           </p>
           <Skeleton aria-hidden className="h-80 rounded-xl" />
         </>
+      )
+    }
+    if (booking?.status === "CANCELLED") {
+      return (
+        <MessageCard title={text.cancelled} detail={text.cancelledDetail}>
+          <ButtonLink to="/doctors">{text.seeDoctors}</ButtonLink>
+        </MessageCard>
       )
     }
     return (

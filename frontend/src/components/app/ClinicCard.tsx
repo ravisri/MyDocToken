@@ -1,25 +1,12 @@
 import type { DoctorProfile } from "@shared/doctors"
-import { cn } from "cn"
-import { Hospital, Send } from "lucide-react"
+import { Hospital } from "lucide-react"
 
-import { appButtonSizes } from "@/components/app/AppButton"
+import { DirectionsLink } from "@/components/app/DirectionsLink"
 import { ProfileCard } from "@/components/app/ProfileCard"
-import { buttonVariants } from "@/components/ui/button"
-import { DIRECTIONS_URL } from "@/lib/env"
-import type { DoctorProfileText } from "@/pages/doctor-profile-text"
 
-type ClinicCardProps = {
-  clinic: DoctorProfile["clinic"]
-  text: DoctorProfileText
-}
-
-/** Where the clinic is. The button is hidden when no map address is set. */
-export function ClinicCard({ clinic, text }: ClinicCardProps) {
-  const { name, address, area, latitude, longitude } = clinic
-  const directionsUrl = DIRECTIONS_URL.replace(
-    "{lat}",
-    String(latitude)
-  ).replace("{lng}", String(longitude))
+/** Where the clinic is. */
+export function ClinicCard({ clinic }: { clinic: DoctorProfile["clinic"] }) {
+  const { name, address, area } = clinic
 
   return (
     <ProfileCard className="justify-between">
@@ -34,21 +21,7 @@ export function ClinicCard({ clinic, text }: ClinicCardProps) {
           </p>
         </div>
       </div>
-      {directionsUrl && (
-        <a
-          href={directionsUrl}
-          target="_blank"
-          rel="noreferrer"
-          className={cn(
-            buttonVariants({ variant: "secondary" }),
-            appButtonSizes.default
-          )}
-        >
-          <Send className="size-5" aria-hidden />
-          {text.directions}
-          <span className="sr-only">({text.newTab})</span>
-        </a>
-      )}
+      <DirectionsLink clinic={clinic} variant="secondary" />
     </ProfileCard>
   )
 }

@@ -60,9 +60,6 @@ const en = {
   closedOn: (days: string) => `Closed on ${days}`,
   noTimings: "No timings for this week",
 
-  directions: "Get directions",
-  newTab: "opens in a new tab",
-
   reviews: "What patients say",
   seeAll: "See all",
   showMore: "Show more",
@@ -120,9 +117,6 @@ const te: DoctorProfileText = {
   session: { MORNING: "ఉదయం", EVENING: "సాయంత్రం" },
   closedOn: (days) => `సెలవు: ${days}`,
   noTimings: "ఈ వారం సమయాలు లేవు",
-
-  directions: "దారి చూపించండి",
-  newTab: "కొత్త ట్యాబ్‌లో తెరుచుకుంటుంది",
 
   reviews: "పేషెంట్లు ఏమంటున్నారు",
   seeAll: "అన్నీ చూడండి",

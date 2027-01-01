@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm"
+import { and, asc, eq, gte, sql } from "drizzle-orm"
 import type { Booking, SavePatientRequest } from "../../../../shared/bookings.js"
 import { db } from "../../db/client.js"
 import {
@@ -15,6 +15,7 @@ import { saveFamilyMember } from "../family/family.service.js"
 import { countSeats, estimateNextVisit, getSessionStatus } from "./seats.js"
 
 const HOLD_MS = 10 * 60_000
+const MAX_UPCOMING = 5
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
@@ -149,17 +150,46 @@ async function lockLiveHold(tx: Transaction, userId: string, bookingId: string) 
 
 /** Only the patient who booked can see it. */
 export async function getBooking(userId: string, bookingId: string): Promise<Booking> {
-  const [row] = await db
+  const [row] = await selectBookings().where(eq(bookings.id, bookingId))
+  if (!row) throw new AppError(404, "NOT_FOUND", "This booking does not exist")
+  checkOwner(row.booking, userId)
+  return toBooking(row)
+}
+
+/**
+ * Confirmed bookings from today on, the next visit first. A session that ended today comes
+ * last but stays in the list, because doctors often finish late.
+ */
+export async function getUpcomingBookings(userId: string): Promise<Booking[]> {
+  const now = getIndiaNow()
+  const hasEnded = sql`(${sessions.date} = ${now.date} and ${sessions.endTime} <= ${now.time})`
+  const rows = await selectBookings()
+    .where(
+      and(
+        eq(bookings.userId, userId),
+        eq(bookings.status, "CONFIRMED"),
+        gte(sessions.date, now.date)
+      )
+    )
+    .orderBy(asc(hasEnded), asc(sessions.date), asc(sessions.startTime), asc(bookings.tokenNumber))
+    .limit(MAX_UPCOMING)
+  return rows.map(toBooking)
+}
+
+/** Bookings with everything that toBooking() needs. */
+function selectBookings() {
+  return db
     .select({ booking: bookings, session: sessions, doctor: doctors, clinic: clinics })
     .from(bookings)
     .innerJoin(sessions, eq(sessions.id, bookings.sessionId))
     .innerJoin(doctors, eq(doctors.id, sessions.doctorId))
     .innerJoin(clinics, eq(clinics.id, doctors.clinicId))
-    .where(eq(bookings.id, bookingId))
-  if (!row) throw new AppError(404, "NOT_FOUND", "This booking does not exist")
-  const { booking, session, doctor, clinic } = row
-  checkOwner(booking, userId)
+}
 
+type BookingDetails = Awaited<ReturnType<typeof selectBookings>>[number]
+
+/** What the patient may see. The problem and note are left out: only the clinic sees them. */
+function toBooking({ booking, session, doctor, clinic }: BookingDetails): Booking {
   return {
     id: booking.id,
     ref: `MDT-${booking.refNumber}`,
@@ -180,7 +210,15 @@ export async function getBooking(userId: string, bookingId: string): Promise<Boo
       end: session.endTime.slice(0, 5),
     },
     doctor: { id: doctor.id, name: doctor.name, specialization: doctor.specialization },
-    clinic: { id: clinic.id, name: clinic.name },
+    clinic: {
+      id: clinic.id,
+      name: clinic.name,
+      address: clinic.address,
+      area: clinic.area,
+      city: clinic.city,
+      latitude: clinic.latitude,
+      longitude: clinic.longitude,
+    },
     patient: getPatient(booking),
   }
 }

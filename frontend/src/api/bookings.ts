@@ -1,5 +1,6 @@
 import type {
   Booking,
+  BookingListResponse,
   CreateBookingRequest,
   SavePatientRequest,
 } from "@shared/bookings"
@@ -14,6 +15,8 @@ import { familyKey } from "@/api/family"
 import { apiGet, apiPost, apiPut } from "@/lib/api-client"
 
 const bookingKey = (bookingId: string) => ["booking", bookingId]
+const upcomingBookingsKey = ["bookings", "upcoming"]
+const MINUTE_MS = 60_000
 
 /** Holds a seat for 10 minutes. */
 export function useCreateBooking(doctorId: string) {
@@ -37,11 +40,27 @@ export function useCreateBooking(doctorId: string) {
   })
 }
 
+/** On the day of the visit it loads again every minute, so the advice on P9 stays right. */
 export function useBooking(bookingId: string) {
   return useQuery({
     queryKey: bookingKey(bookingId),
     queryFn: ({ signal }) =>
       apiGet<Booking>(`/bookings/${encodeURIComponent(bookingId)}`, { signal }),
+    refetchInterval: ({ state: { data } }) =>
+      data?.status === "CONFIRMED" && data.session.date === data.serverDate
+        ? MINUTE_MS
+        : false,
+  })
+}
+
+/** Confirmed bookings from today on, the next visit first. */
+export function useUpcomingBookings() {
+  return useQuery({
+    queryKey: upcomingBookingsKey,
+    queryFn: ({ signal }) =>
+      apiGet<BookingListResponse>("/bookings?tab=upcoming", { signal }),
+    // Home waits for this answer, so after a failure it shows the search at once.
+    retry: false,
   })
 }
 
@@ -56,6 +75,7 @@ export function useSavePatient({ id, doctor }: Booking) {
     onSuccess: async (booking) => {
       await saveBooking(queryClient, booking)
       void queryClient.invalidateQueries({ queryKey: familyKey })
+      void queryClient.invalidateQueries({ queryKey: upcomingBookingsKey })
       void queryClient.invalidateQueries({
         queryKey: ["doctor", doctor.id, "availability"],
       })

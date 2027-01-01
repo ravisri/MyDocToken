@@ -55,7 +55,19 @@ export type Booking = {
   /** Times look like "17:00". */
   session: { id: string; date: string; type: SessionType; start: string; end: string }
   doctor: { id: string; name: string; specialization: Specialization }
-  clinic: { id: string; name: string }
+  clinic: {
+    id: string
+    name: string
+    /** Street, without the area. null when the clinic gave none. */
+    address: string | null
+    area: string
+    city: string
+    latitude: number
+    longitude: number
+  }
   /** null until the patient details are saved. The problem is left out: only the clinic sees it. */
   patient: { name: string; age: number; phone: string } | null
 }
+
+/** GET /bookings?tab=upcoming. Confirmed bookings from today on, the next visit first. At most 5. */
+export type BookingListResponse = { bookings: Booking[] }

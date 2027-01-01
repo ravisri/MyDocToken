@@ -147,6 +147,7 @@ Error shape: `{ "error": { "code": "SEAT_FULL", "message": "...", "fields": {} }
 | `GET /me` / `POST /auth/logout` | all | User, roles, language |
 | `GET /me/family` | P5 | People to choose from |
 | `POST /bookings` | P4 | Creates the 10-minute hold |
+| `GET /bookings?tab=upcoming` | P1 | Confirmed bookings from today on, the next visit first, at most 5: `{ "bookings": [] }` |
 | `GET /bookings/:id` | P5, P9 | Booking, token, status |
 | `POST /bookings/:id/extend` | P5 | "I need more time" |
 | `PUT /bookings/:id/patient` | P5 | Saves the patient; confirms if pay at clinic |
@@ -177,7 +178,9 @@ The 8 specializations are fixed values in `shared/doctors.ts`, so they need no e
 { "id": "b1", "ref": "MDT-2231", "status": "HELD", "token": 22,
   "estimatedAt": "...", "holdExpiresAt": "...", "serverNow": "...",
   "canExtend": true, // "I need more time" works once per hold
-  "fee": 300, "paymentMode": "CLINIC", "patient": null, "doctor": {}, "clinic": {} }
+  "fee": 300, "paymentMode": "CLINIC", "patient": null, "doctor": {},
+  "clinic": { "id": "c1", "name": "Sri Sai Clinic", "address": "Main Road", "area": "Hanamkonda",
+              "city": "Warangal", "latitude": 18.0072, "longitude": 79.5584 } } // "address" can be null
 
 // GET /me/family   the user comes first; "id", "age" and "phone" are null before their first booking
 { "members": [ { "id": "f1", "relation": "SELF", "name": "Anitha Reddy", "age": 34, "phone": "9876543210" } ] }
@@ -201,7 +204,7 @@ Staff paths start with `/clinics/:cid`. The server checks membership and role on
 | 2 UPI | `POST /uploads` (private files) · `POST /bookings/:id/payment-proof` · `GET /clinics/:cid/payment-proofs?status=pending` · `POST .../payment-proofs/:id/approve` · `.../reject` `{reason}` |
 | 3 Clinic day | `GET /bookings/:id/queue` · `GET /sessions/:id/stream` (live updates) · `GET /clinics/:cid/queue?sessionId=` · `POST .../bookings/:id/check-in`, `/no-show`, `/return`, `/mark-paid`, `/cancel` · `POST .../walk-ins` · `GET .../patients?phone=` · `POST .../sessions/:id/next`, `/skip`, `/complete`, `/emergency` · `GET`/`PUT .../visits/:bookingId` |
 | 4 Clinic joins | `POST /clinics` · `GET`/`PATCH /clinics/:cid` · `POST /clinics/:cid/submit` · `GET`/`POST .../staff` · `POST .../staff/:id/resend` · `DELETE .../staff/:id` · `GET /admin/clinics?status=&q=` · `GET /admin/clinics/:id` · `POST .../verify`, `/send-back`, `/block` |
-| 5 Changes | `GET /bookings?tab=&personId=` · `POST /bookings/:id/move`, `/cancel` · `GET /bookings/:id/refund` · `PUT .../refund/upi` · `POST .../refund/confirm`, `/dispute` · `GET /clinics/:cid/refunds` · `POST .../refunds/:id/sent` `{utr}` · `POST .../sessions/:id/close` `{reason}` |
+| 5 Changes | `GET /bookings?tab=&personId=` (`tab=upcoming` exists) · `POST /bookings/:id/move`, `/cancel` · `GET /bookings/:id/refund` · `PUT .../refund/upi` · `POST .../refund/confirm`, `/dispute` · `GET /clinics/:cid/refunds` · `POST .../refunds/:id/sent` `{utr}` · `POST .../sessions/:id/close` `{reason}` |
 | 6 Run clinic | `GET /clinics/:cid/dashboard` · `GET`/`POST .../doctors` · `PUT .../doctors/:id/settings` · `POST .../doctors/:id/pause`, `/resume` · `PATCH .../payment-mode` · `POST`/`DELETE .../upi-change` · `GET .../reports?period=` · `GET .../reports/export` · `GET .../feedback` · `PUT .../feedback/:id/reply` · `POST .../feedback/:id/report` · `PUT /bookings/:id/feedback` |
 | 7 Support | `PATCH`/`DELETE /me` · `POST`/`PATCH`/`DELETE /me/family/:id` · `GET`/`PUT /me/alerts` · `GET`/`POST /complaints` · `POST /complaints/:id/solved` · `GET /admin/summary` · `GET /admin/upi-changes` · `POST .../approve`, `/reject` · `GET /admin/complaints` · `POST /admin/complaints/:id/decision` |
 

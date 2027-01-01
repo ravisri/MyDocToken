@@ -1,5 +1,11 @@
-/** The bird holding a token, from the design. Decoration only, so screen readers skip it. */
-export function TokenBird({ className }: { className?: string }) {
+type TokenBirdProps = {
+  /** false when the page already shows a large token beside the bird. */
+  hasToken?: boolean
+  className?: string
+}
+
+/** The bird from the design, holding a token. Decoration only, so screen readers skip it. */
+export function TokenBird({ hasToken = true, className }: TokenBirdProps) {
   return (
     <svg viewBox="-10 0 250 236" aria-hidden className={className}>
       {/* Tail and legs */}
@@ -42,18 +48,20 @@ export function TokenBird({ className }: { className?: string }) {
       <circle cx="86" cy="80" r="9" fill="#ffffff" />
       <circle cx="84" cy="80" r="5" fill="#14193a" />
       {/* Token */}
-      <g transform="rotate(-8 34 112)">
-        <path
-          d="M6 92h56a6 6 0 0 1 6 6v8a7 7 0 0 0 0 14v8a6 6 0 0 1-6 6H6a6 6 0 0 1-6-6v-8a7 7 0 0 0 0-14v-8a6 6 0 0 1 6-6Z"
-          fill="#ffffff"
-        />
-        <path
-          d="M14 106h22M14 120h32"
-          stroke="#1d3a8f"
-          strokeWidth="5"
-          strokeLinecap="round"
-        />
-      </g>
+      {hasToken && (
+        <g transform="rotate(-8 34 112)">
+          <path
+            d="M6 92h56a6 6 0 0 1 6 6v8a7 7 0 0 0 0 14v8a6 6 0 0 1-6 6H6a6 6 0 0 1-6-6v-8a7 7 0 0 0 0-14v-8a6 6 0 0 1 6-6Z"
+            fill="#ffffff"
+          />
+          <path
+            d="M14 106h22M14 120h32"
+            stroke="#1d3a8f"
+            strokeWidth="5"
+            strokeLinecap="round"
+          />
+        </g>
+      )}
     </svg>
   )
 }

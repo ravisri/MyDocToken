@@ -1,8 +1,10 @@
-import { useRef } from "react"
+import { useRef, type ReactNode } from "react"
+import type { Booking } from "@shared/bookings"
 import { cn } from "cn"
 import { Bell, Hospital, House, Ticket } from "lucide-react"
 import { Link, useNavigate } from "react-router-dom"
 
+import { useUpcomingBookings } from "@/api/bookings"
 import { AreaSearchForm } from "@/components/app/AreaSearchForm"
 import { LanguageButton } from "@/components/app/LanguageButton"
 import { LogoutButton } from "@/components/app/LogoutButton"
@@ -15,7 +17,10 @@ import {
 } from "@/components/app/specializations"
 import { ThemeButton } from "@/components/app/ThemeButton"
 import { TokenBird } from "@/components/app/TokenBird"
+import { TokenToday } from "@/components/app/TokenToday"
+import { Skeleton } from "@/components/ui/skeleton"
 import { getDoctorListPath } from "@/lib/doctor-list-path"
+import { isFailed } from "@/lib/is-failed"
 import { homeText, type HomeText } from "@/pages/home-text"
 import { useLanguageStore } from "@/stores/language-store"
 import { useLocationStore } from "@/stores/location-store"
@@ -25,6 +30,11 @@ export function HomePage() {
   const language = useLanguageStore((state) => state.language)
   const text = homeText[language]
   const navigate = useNavigate()
+  const bookingsQuery = useUpcomingBookings()
+  const bookings = bookingsQuery.data?.bookings ?? []
+  const [nextBooking, ...otherBookings] = bookings
+  // Wait for the answer: the search box must not move while someone types in it.
+  const isLoading = !bookingsQuery.data && !isFailed(bookingsQuery)
   const resultsHeadingRef = useRef<HTMLHeadingElement>(null)
 
   // On phones the results are below the screen, so bring them into view.
@@ -40,15 +50,31 @@ export function HomePage() {
     void navigate(getDoctorListPath({ area, coordinates }))
   }
 
+  const searchForm = (
+    <AreaSearchForm onChosen={openDoctorList} onLocated={showResults} />
+  )
+
   return (
     <PatientLayout section="home">
       <main>
-        <Hero
-          text={text}
-          onPlaceChosen={openDoctorList}
-          onLocated={showResults}
-        />
+        {nextBooking ? (
+          <TokenHero
+            text={text}
+            booking={nextBooking}
+            otherBookings={otherBookings}
+          />
+        ) : (
+          <Hero text={text}>
+            {isLoading ? <LoadingForm text={text} /> : searchForm}
+          </Hero>
+        )}
         <div className="mx-auto flex max-w-300 flex-col gap-8 px-4 py-8 md:gap-12 md:px-6 md:pt-12 md:pb-16">
+          {nextBooking && (
+            <section className="md:max-w-180">
+              <h2 className="mb-3 type-heading">{text.anotherDoctor}</h2>
+              <div className="rounded-xl border">{searchForm}</div>
+            </section>
+          )}
           <SpecializationGrid text={text} />
           <NearYouToday
             text={text}
@@ -65,8 +91,8 @@ export function HomePage() {
 
 type HeroProps = {
   text: HomeText
-  onPlaceChosen: () => void
-  onLocated: () => void
+  /** The search form. */
+  children: ReactNode
 }
 
 /**
@@ -74,19 +100,12 @@ type HeroProps = {
  * Phone: the form overlaps the bottom edge of the colour.
  * Desktop: "contents" removes the inner boxes, so text, form and bird share one grid.
  */
-function Hero({ text, onPlaceChosen, onLocated }: HeroProps) {
+function Hero({ text, children }: HeroProps) {
   return (
     <div className="text-feather-foreground md:bg-feather">
       <div className="mx-auto max-w-300 md:grid md:grid-cols-[minmax(0,45rem)_auto] md:justify-between md:gap-x-12 md:px-6 md:pt-10">
         <div className="rounded-b-xl bg-feather px-4 pt-3 pb-22 md:contents">
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 md:hidden">
-            <p className="type-heading">MyDocToken</p>
-            <div className="ml-auto flex items-center gap-1">
-              <LanguageButton className="border-transparent px-2 max-sm:[&>svg]:hidden" />
-              <ThemeButton className="border-transparent" />
-              <LogoutButton className="border-transparent" />
-            </div>
-          </div>
+          <HomePhoneHeader />
           <div className="mt-4 flex items-end justify-between md:contents">
             <div className="min-w-0 flex-1 pb-5 md:self-end md:pb-6">
               <h1 className="type-title">{text.title}</h1>
@@ -96,10 +115,66 @@ function Hero({ text, onPlaceChosen, onLocated }: HeroProps) {
           </div>
         </div>
         <div className="relative -mt-22 px-4 md:mt-0 md:px-0 md:pb-16">
-          <AreaSearchForm onChosen={onPlaceChosen} onLocated={onLocated} />
+          {children}
         </div>
       </div>
     </div>
+  )
+}
+
+type TokenHeroProps = {
+  text: HomeText
+  booking: Booking
+  otherBookings: Booking[]
+}
+
+/** The same coloured area for a patient who has a token. The bird shows only on desktop. */
+function TokenHero({ text, booking, otherBookings }: TokenHeroProps) {
+  const isToday = booking.session.date === booking.serverDate
+
+  return (
+    <div className="rounded-b-xl bg-feather text-feather-foreground md:rounded-none">
+      <div className="mx-auto max-w-300 px-4 pt-3 pb-6 md:grid md:grid-cols-[minmax(0,45rem)_auto] md:justify-between md:gap-x-12 md:px-6 md:pt-10 md:pb-0">
+        <HomePhoneHeader />
+        <div className="mt-4 flex flex-col gap-4 md:mt-0 md:pb-16">
+          <h1 className="type-title">
+            {isToday ? text.tokenToday : text.nextVisit}
+          </h1>
+          <TokenToday
+            booking={booking}
+            otherBookings={otherBookings}
+            text={text}
+          />
+        </div>
+        <TokenBird className="hidden md:block md:w-55 md:self-end lg:w-75" />
+      </div>
+    </div>
+  )
+}
+
+/** App name and buttons. Phones only: on desktop, PatientLayout shows the top menu. */
+function HomePhoneHeader() {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 md:hidden">
+      <p className="type-heading">MyDocToken</p>
+      <div className="ml-auto flex items-center gap-1">
+        <LanguageButton className="border-transparent px-2 max-sm:[&>svg]:hidden" />
+        <ThemeButton className="border-transparent" />
+        <LogoutButton className="border-transparent" />
+      </div>
+    </div>
+  )
+}
+
+/** Grey box as tall as the search form. */
+function LoadingForm({ text }: { text: HomeText }) {
+  return (
+    <>
+      <p role="status" className="sr-only">
+        {text.loading}
+      </p>
+      <Skeleton aria-hidden className="h-45 rounded-xl lg:h-42" />
+    </>
   )
 }
 

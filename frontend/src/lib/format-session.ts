@@ -47,6 +47,14 @@ export function formatTimeRange(
     : `${from.time} ${from.period}–${to.time} ${to.period}`
 }
 
+/** "17:00" becomes "5 pm", or "సాయంత్రం 5" in Telugu. */
+export function formatTime(value: string, language: Language): string {
+  const { time, period } = toClockTime(value)
+  return language === "te"
+    ? `${getTeluguDayPart(value)} ${time}`
+    : `${time} ${period}`
+}
+
 /** "tomorrow morning" or "Mon, 4 Jan morning". Both dates look like "2026-12-31". */
 export function formatSessionDay(
   session: { date: string; type: SessionType },
@@ -81,6 +89,17 @@ export function formatDay(
   return date === serverDate
     ? words[language].todayName
     : formatDate(date, language)
+}
+
+/** "Today, 31 Dec" or "Mon, 4 Jan". */
+export function formatDayAndDate(
+  date: string,
+  serverDate: string,
+  language: Language
+): string {
+  if (date !== serverDate) return formatDate(date, language)
+  const { day, month } = getDateParts(date, language)
+  return `${words[language].todayName}, ${day} ${month}`
 }
 
 /** The parts of "Mon 4 Jan", to show them under each other. */
