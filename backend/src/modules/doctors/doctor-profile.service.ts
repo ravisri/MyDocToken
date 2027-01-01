@@ -11,7 +11,14 @@ import { db } from "../../db/client.js"
 import { clinics, doctors, feedback, sessions, type Session } from "../../db/schema.js"
 import { AppError } from "../../lib/app-error.js"
 import { addDays, getIndiaNow } from "../../lib/india-time.js"
-import { countSeatsLeft } from "./doctors.service.js"
+import {
+  countSeatsFor,
+  estimateNextVisit,
+  getSeatsLeft,
+  getSessionStatus,
+  type OwnHold,
+  type SeatCounts,
+} from "../bookings/seats.js"
 
 export async function getDoctorProfile(doctorId: string): Promise<DoctorProfile> {
   const today = getIndiaNow().date
@@ -58,8 +65,9 @@ export async function getDoctorProfile(doctorId: string): Promise<DoctorProfile>
   }
 }
 
-/** Seats of every session on `days` days, starting with `from` (today if left out). */
+/** Seats of every session on `days` days, starting with `from` (today if left out), as this user sees them. */
 export async function getDoctorAvailability(
+  userId: string,
   doctorId: string,
   { from, days }: { from?: string | undefined; days: number }
 ): Promise<DoctorAvailabilityResponse> {
@@ -69,6 +77,10 @@ export async function getDoctorAvailability(
     findSessions(doctorId, firstDate, addDays(firstDate, days - 1)),
     requireDoctor(doctorId),
   ])
+  const getCounts = await countSeatsFor(
+    userId,
+    found.map((session) => session.id)
+  )
 
   return {
     serverNow: new Date().toISOString(),
@@ -79,7 +91,7 @@ export async function getDoctorAvailability(
         date,
         sessions: found
           .filter((session) => session.date === date)
-          .map((session) => toAvailability(session, now)),
+          .map((session) => toAvailability(session, getCounts(session.id), now)),
       }
     }),
   }
@@ -154,21 +166,25 @@ function toTiming({ type, startTime, endTime }: Session): DoctorTiming {
 
 function toAvailability(
   session: Session,
+  counts: SeatCounts & { ownHold: OwnHold | null },
   now: ReturnType<typeof getIndiaNow>
 ): SessionAvailability {
-  const seatsLeft = countSeatsLeft(session)
-  const hasEnded =
-    session.date < now.date || (session.date === now.date && session.endTime <= now.time)
+  const { confirmed, pending, held, lastToken, ownHold } = counts
+  const status = getSessionStatus(session, counts, now)
+  const isOpen = status === "OPEN"
 
   return {
     id: session.id,
     ...toTiming(session),
-    status: hasEnded ? "ENDED" : seatsLeft > 0 ? "OPEN" : "FULL",
+    status,
     capacity: session.capacity,
-    // P4 adds bookings. Count them here, and in countSeatsLeft().
-    confirmed: 0,
-    pending: 0,
-    held: 0,
-    seatsLeft,
+    confirmed,
+    pending,
+    held,
+    seatsLeft: getSeatsLeft(session, counts),
+    nextToken: isOpen ? (ownHold?.token ?? lastToken + 1) : null,
+    estimatedAt: isOpen
+      ? (ownHold?.estimatedAt ?? estimateNextVisit(session, counts)).toISOString()
+      : null,
   }
 }

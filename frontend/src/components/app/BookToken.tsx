@@ -43,12 +43,14 @@ export function BookToken({ doctor, text }: BookTokenProps) {
       ) : (
         <Link
           to={`/doctors/${doctor.id}/book`}
+          // Tells P4 that its back link can be a real "Back".
+          state={{ fromProfile: true }}
           className={cn(buttonVariants(), appButtonSizes.default, "w-full")}
         >
           {label}
         </Link>
       )}
-      <p className="mt-2 text-center md:mt-4 type-caption text-muted-foreground">
+      <p className="mt-2 text-center type-caption text-muted-foreground md:mt-4">
         {note}
       </p>
     </>

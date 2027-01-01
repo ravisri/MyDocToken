@@ -55,6 +55,7 @@ Admin     A2/A3 verify clinics | A4 approve UPI changes | A5/A6 complaints
 
 ### Business rules the server must enforce
 
+- Online booking stops 30 minutes before a session ends. A patient has one live hold at a time.
 - Seats left = total - confirmed - pending - held. Walk-ins use the same limit.
 - Full refund if cancelled at least 4 hours before the session; later, the clinic decides.
 - Refund due within 3 working days (the mockups skip Sunday).
@@ -164,13 +165,14 @@ The 8 specializations are fixed values in `shared/doctors.ts`, so they need no e
   "nextAvailable": null } // when today is full or closed: { "date": "2027-01-01", "type": "MORNING" }
 
 // GET /doctors/:id/availability  item of "days". The answer also has "serverNow" and "serverDate".
-// "status" is OPEN, FULL or ENDED. P4 adds "nextToken" and "estimatedAt". A closed day has no sessions.
+// "status" is OPEN, FULL, CLOSED (running, but too late to book) or ENDED. A closed day has no sessions.
+// "nextToken" and "estimatedAt" are null unless OPEN.
 { "date": "2026-12-31", "sessions": [
   { "id": "s1", "type": "EVENING", "start": "17:00", "end": "20:00", "status": "OPEN",
     "capacity": 40, "confirmed": 18, "pending": 3, "held": 0, "seatsLeft": 19,
     "nextToken": 22, "estimatedAt": "2026-12-31T18:35:00+05:30" } ] }
 
-// POST /bookings        request: { "sessionId": "s1" }   header: Idempotency-Key
+// POST /bookings        request: { "sessionId": "s1" }   the same session again returns the same hold
 // 201, and the same shape from GET /bookings/:id
 { "id": "b1", "ref": "MDT-2231", "status": "HELD", "token": 22,
   "estimatedAt": "...", "holdExpiresAt": "...", "serverNow": "...",
@@ -181,7 +183,7 @@ The 8 specializations are fixed values in `shared/doctors.ts`, so they need no e
   "problems": ["FEVER"], "note": "" }
 ```
 
-Error codes: `SEAT_FULL` 409, `SESSION_CLOSED` 409, `HOLD_EXPIRED` 410, `EXTEND_LIMIT` 409, `UNAUTHENTICATED` 401, `FORBIDDEN` 403, `VALIDATION` 422.
+Error codes: `SEAT_FULL` 409, `SESSION_CLOSED` 409, `UPI_NOT_READY` 409 (until Batch 2), `HOLD_EXPIRED` 410, `EXTEND_LIMIT` 409, `UNAUTHENTICATED` 401, `FORBIDDEN` 403, `VALIDATION` 422.
 
 **The hard part is `POST /bookings`.** Lock the session row in one database transaction, recount seats, assign the next token, insert the hold. Without the lock, two patients can get the same token. Treat a hold past `holdExpiresAt` as expired when counting; do not depend on a cleanup job. Run the countdown from `holdExpiresAt - serverNow`, not the phone clock.
 

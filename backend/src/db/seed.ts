@@ -1,11 +1,12 @@
 /**
- * Adds sample clinics, doctors, reviews and two weeks of sessions. Development only.
+ * Adds sample clinics, doctors, reviews, two weeks of sessions and some bookings for today.
+ * Development only.
  * Run it again when the dates run out: existing rows stay as they are.
  */
-import { notInArray, sql } from "drizzle-orm"
-import { addDays, getIndiaNow } from "../lib/india-time.js"
+import { and, eq, inArray, notExists, notInArray, sql } from "drizzle-orm"
+import { addDays, getIndiaNow, toIndiaDate } from "../lib/india-time.js"
 import { closeDatabase, db } from "./client.js"
-import { clinics, doctors, feedback, sessions } from "./schema.js"
+import { bookings, clinics, doctors, feedback, sessions } from "./schema.js"
 
 const DAYS = 14
 const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6]
@@ -65,6 +66,14 @@ const sampleReviews: SampleReview[] = [
   { doctor: 3, patientName: "Divya L.", rating: 4, comment: "The cream worked well." },
   { doctor: 4, patientName: "Sunitha E.", rating: 5, comment: "Listened to all my questions." },
   { doctor: 5, patientName: "Raju Y.", rating: 4, comment: "Knee pain is much better now." },
+]
+
+// This evening's tokens. Doctor 1 matches the design, doctor 2 has payments to approve,
+// and doctor 4 is full.
+const sampleBookings: { doctor: number; confirmed: number; pending: number }[] = [
+  { doctor: 1, confirmed: 21, pending: 0 },
+  { doctor: 2, confirmed: 12, pending: 3 },
+  { doctor: 4, confirmed: 25, pending: 0 },
 ]
 
 async function seed() {
@@ -128,6 +137,34 @@ async function seed() {
         }))
       )
       .onConflictDoNothing()
+
+    // Only sessions nobody has booked yet, so a second run adds nothing twice.
+    const emptySessions = await tx
+      .select({ session: sessions, fee: doctors.fee })
+      .from(sessions)
+      .innerJoin(doctors, eq(doctors.id, sessions.doctorId))
+      .where(
+        and(
+          eq(sessions.date, today),
+          eq(sessions.type, "EVENING"),
+          inArray(sessions.doctorId, sampleBookings.map(({ doctor }) => doctorId(doctor))),
+          notExists(
+            tx.select({ id: bookings.id }).from(bookings).where(eq(bookings.sessionId, sessions.id))
+          )
+        )
+      )
+    const newBookings = emptySessions.flatMap(({ session, fee }) => {
+      const sample = sampleBookings.find(({ doctor }) => doctorId(doctor) === session.doctorId)
+      const { confirmed = 0, pending = 0 } = sample ?? {}
+      return Array.from({ length: confirmed + pending }, (_, index) => ({
+        sessionId: session.id,
+        tokenNumber: index + 1,
+        status: index < confirmed ? ("CONFIRMED" as const) : ("PAYMENT_PENDING" as const),
+        fee,
+        estimatedAt: toIndiaDate(session.date, session.startTime),
+      }))
+    })
+    if (newBookings.length > 0) await tx.insert(bookings).values(newBookings)
   })
 
   console.log(`Sample doctors are ready, with sessions until ${addDays(today, DAYS - 1)}`)

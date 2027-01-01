@@ -21,6 +21,7 @@ import { useLanguageStore } from "@/stores/language-store"
 
 const seatClass = {
   taken: "bg-border",
+  held: "border-2 border-info bg-info-soft",
   pending: "border-2 border-warning bg-warning-soft",
   free: "bg-primary",
 }
@@ -138,6 +139,12 @@ function NextSession({ availability, showPending, text }: NextSessionProps) {
           colorClass={seatClass.taken}
           label={text.confirmed(session.confirmed)}
         />
+        {session.held > 0 && (
+          <LegendItem
+            colorClass={seatClass.held}
+            label={text.held(session.held)}
+          />
+        )}
         {(showPending || session.pending > 0) && (
           <LegendItem
             colorClass={seatClass.pending}
@@ -155,13 +162,15 @@ function NextSession({ availability, showPending, text }: NextSessionProps) {
 
 /** One small box per token. The same numbers are in the text, so screen readers skip it. */
 function SeatGrid({ session }: { session: SessionAvailability }) {
-  const { capacity, pending, seatsLeft } = session
+  const { capacity, pending, held, seatsLeft } = session
   const firstFree = capacity - seatsLeft
   const firstPending = firstFree - pending
+  const firstHeld = firstPending - held
 
   function getColorClass(index: number) {
     if (index >= firstFree) return seatClass.free
-    return index >= firstPending ? seatClass.pending : seatClass.taken
+    if (index >= firstPending) return seatClass.pending
+    return index >= firstHeld ? seatClass.held : seatClass.taken
   }
 
   return (

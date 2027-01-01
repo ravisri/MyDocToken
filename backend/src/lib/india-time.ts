@@ -17,3 +17,9 @@ export function addDays(date: string, days: number): string {
   result.setUTCDate(result.getUTCDate() + days)
   return result.toISOString().slice(0, 10)
 }
+
+/** toIndiaDate("2026-12-31", "17:00:00") is that moment in India. */
+export function toIndiaDate(date: string, time: string): Date {
+  // India is always 5:30 ahead of UTC: it has no summer time.
+  return new Date(`${date}T${time}+05:30`)
+}

@@ -8,6 +8,7 @@ import { useDoctor } from "@/api/doctors"
 import { AppButton, appButtonSizes } from "@/components/app/AppButton"
 import { BookToken } from "@/components/app/BookToken"
 import { ClinicCard } from "@/components/app/ClinicCard"
+import { LoadingActionBar } from "@/components/app/LoadingActionBar"
 import { MessageCard } from "@/components/app/MessageCard"
 import { PatientLayout } from "@/components/app/PatientLayout"
 import { PhoneHeader } from "@/components/app/PhoneHeader"
@@ -98,7 +99,7 @@ export function DoctorProfilePage() {
         doctor ? (
           <BookToken doctor={doctor} text={text} />
         ) : (
-          isLoading && <LoadingBar />
+          isLoading && <LoadingActionBar />
         )
       }
     >
@@ -224,16 +225,6 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 
 const columnsClass =
   "grid gap-4 md:gap-6 lg:grid-cols-[minmax(0,1fr)_23.75rem] lg:items-start"
-
-/** Keeps the place of the booking button on phones, so the bottom menu does not flash first. */
-function LoadingBar() {
-  return (
-    <div aria-hidden>
-      <Skeleton className="h-(--control) rounded-lg" />
-      <Skeleton className="mx-auto mt-2 h-5.5 w-3/4" />
-    </div>
-  )
-}
 
 type DoctorDetailsProps = { doctor: DoctorProfile; text: DoctorProfileText }
 

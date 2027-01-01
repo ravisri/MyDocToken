@@ -363,6 +363,12 @@
         radial-gradient(circle var(--radius-notch) at 100% 0, #0000 98%, #000) right / 51% 100% no-repeat;
 }
 
+/* The same ticket lying down: notches above and below the tear line, 7rem from the left */
+@utility ticket-side {
+  mask: radial-gradient(circle var(--radius-notch) at 7rem 0, #0000 98%, #000) top / 100% 51% no-repeat,
+        radial-gradient(circle var(--radius-notch) at 7rem 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }

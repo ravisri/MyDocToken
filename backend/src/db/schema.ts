@@ -11,6 +11,7 @@ import {
   time,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core"
 
@@ -124,6 +125,57 @@ export const feedback = pgTable(
   (table) => [
     index("feedback_doctor_created_idx").on(table.doctorId, table.createdAt),
     check("feedback_rating_check", sql`${table.rating} between 1 and 5`),
+  ]
+)
+
+// Keep the same as BookingStatus in shared/bookings.ts.
+export const bookingStatusEnum = pgEnum("booking_status", [
+  "HELD",
+  "PAYMENT_PENDING",
+  "PAYMENT_REJECTED",
+  "CONFIRMED",
+  "COMPLETED",
+  "CANCELLED",
+  "EXPIRED",
+  "RELEASED",
+])
+
+/** One token in one session. Which of them take a seat: see modules/bookings/seats.ts. */
+export const bookings = pgTable(
+  "bookings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    // The number in "MDT-2231", which patients read out at the desk.
+    refNumber: integer("ref_number")
+      .notNull()
+      .unique()
+      .generatedAlwaysAsIdentity({ startWith: 2001 }),
+    sessionId: uuid("session_id")
+      .notNull()
+      .references(() => sessions.id),
+    // Empty for walk-ins.
+    userId: uuid("user_id").references(() => users.id),
+    tokenNumber: integer("token_number").notNull(),
+    status: bookingStatusEnum("status").notNull(),
+    // Copied from the doctor, so a later change does not affect this booking.
+    fee: integer("fee").notNull(),
+    estimatedAt: timestamp("estimated_at", { withTimezone: true }).notNull(),
+    // After this moment a HELD booking takes no seat, even if its status is still HELD.
+    holdExpiresAt: timestamp("hold_expires_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    // A token number is never given twice. Also makes "bookings of this session" a fast lookup.
+    unique("bookings_session_token_key").on(table.sessionId, table.tokenNumber),
+    index("bookings_user_id_idx").on(table.userId),
+    // One hold per patient.
+    uniqueIndex("bookings_one_hold_per_user_key")
+      .on(table.userId)
+      .where(sql`${table.status} = 'HELD'`),
+    check(
+      "bookings_hold_expires_check",
+      sql`${table.status} <> 'HELD' or ${table.holdExpiresAt} is not null`
+    ),
   ]
 )
 

@@ -4,6 +4,7 @@ import express from "express"
 import { env } from "./config/env.js"
 import { errorHandler, notFound } from "./middleware/errors.js"
 import { authRoutes } from "./modules/auth/auth.routes.js"
+import { bookingRoutes } from "./modules/bookings/bookings.routes.js"
 import { doctorRoutes } from "./modules/doctors/doctors.routes.js"
 import { healthRoutes } from "./modules/health/health.routes.js"
 
@@ -29,6 +30,7 @@ app.use(cookieParser())
 app.use("/api/v1", healthRoutes)
 app.use("/api/v1", authRoutes)
 app.use("/api/v1", doctorRoutes)
+app.use("/api/v1", bookingRoutes)
 
 // Keep these two last: Express runs them only when nothing above answered.
 app.use(notFound)

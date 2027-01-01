@@ -2,7 +2,11 @@
 export type ApiErrorCode =
   | "VALIDATION"
   | "UNAUTHENTICATED"
+  | "FORBIDDEN"
   | "NOT_FOUND"
+  | "SEAT_FULL"
+  | "SESSION_CLOSED"
+  | "UPI_NOT_READY"
   | "SERVICE_UNAVAILABLE"
   | "INTERNAL"
 

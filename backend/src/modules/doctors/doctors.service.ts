@@ -9,10 +9,15 @@ import type {
 import { db } from "../../db/client.js"
 import { clinics, doctors, sessions, specializationEnum, type Session } from "../../db/schema.js"
 import { addDays, getIndiaNow } from "../../lib/india-time.js"
+import {
+  countSeats,
+  DAYS_AHEAD,
+  getCutoffTime,
+  getSeatsLeft,
+  seatsLeftSql,
+} from "../bookings/seats.js"
 
 const NEARBY_KM = 25
-/** Patients can book today and the next 7 days. */
-export const DAYS_AHEAD = 7
 
 type Location = { lat: number; lng: number }
 
@@ -82,6 +87,11 @@ export async function listDoctors(filters: DoctorFilters): Promise<DoctorListRes
     rows.map((row) => row.doctor.id),
     now
   )
+  const getCounts = await countSeats(upcoming.map((session) => session.id))
+  const withSeats = upcoming.map((session) => ({
+    ...session,
+    seatsLeft: getSeatsLeft(session, getCounts(session.id)),
+  }))
 
   return {
     serverDate: now.date,
@@ -94,7 +104,7 @@ export async function listDoctors(filters: DoctorFilters): Promise<DoctorListRes
       fee: doctor.fee,
       paymentMode: clinic.paymentMode,
       ...summarizeSessions(
-        upcoming.filter((session) => session.doctorId === doctor.id),
+        withSeats.filter((session) => session.doctorId === doctor.id),
         now.date
       ),
     })),
@@ -155,28 +165,34 @@ function distanceKm({ lat, lng }: Location): SQL<number> {
 
 type IndiaNow = ReturnType<typeof getIndiaNow>
 
-function hasSessionToday({ date, time }: IndiaNow): SQL {
+/** A full session counts too: the card then says when the next one is. */
+function hasSessionToday(now: IndiaNow): SQL {
   return exists(
     db
       .select({ id: sessions.id })
       .from(sessions)
       .where(
-        and(eq(sessions.doctorId, doctors.id), eq(sessions.date, date), gt(sessions.endTime, time))
+        and(
+          eq(sessions.doctorId, doctors.id),
+          eq(sessions.date, now.date),
+          gt(sessions.endTime, getCutoffTime(now))
+        )
       )
   )
 }
 
 /** Tokens left in the session the card shows: the first one today that still has some. */
-function tokensToday({ date, time }: IndiaNow): SQL {
+function tokensToday(now: IndiaNow): SQL {
+  const seatsLeft = seatsLeftSql()
   const firstOpenSession = db
-    .select({ seatsLeft: sessions.capacity })
+    .select({ seatsLeft })
     .from(sessions)
     .where(
       and(
         eq(sessions.doctorId, doctors.id),
-        eq(sessions.date, date),
-        gt(sessions.endTime, time),
-        gt(sessions.capacity, 0)
+        eq(sessions.date, now.date),
+        gt(sessions.endTime, getCutoffTime(now)),
+        gt(seatsLeft, 0)
       )
     )
     .orderBy(asc(sessions.startTime))
@@ -184,9 +200,10 @@ function tokensToday({ date, time }: IndiaNow): SQL {
   return sql`coalesce((${firstOpenSession}), 0)`
 }
 
-/** Sessions that have not ended yet, earliest first. */
-async function findUpcomingSessions(doctorIds: string[], { date, time }: IndiaNow) {
+/** Sessions that are not over for booking, earliest first. They can be full. */
+async function findUpcomingSessions(doctorIds: string[], now: IndiaNow) {
   if (doctorIds.length === 0) return []
+  const { date } = now
 
   return db
     .select()
@@ -195,7 +212,10 @@ async function findUpcomingSessions(doctorIds: string[], { date, time }: IndiaNo
       and(
         inArray(sessions.doctorId, doctorIds),
         lte(sessions.date, addDays(date, DAYS_AHEAD)),
-        or(gt(sessions.date, date), and(eq(sessions.date, date), gt(sessions.endTime, time)))
+        or(
+          gt(sessions.date, date),
+          and(eq(sessions.date, date), gt(sessions.endTime, getCutoffTime(now)))
+        )
       )
     )
     .orderBy(asc(sessions.date), asc(sessions.startTime))
@@ -203,33 +223,25 @@ async function findUpcomingSessions(doctorIds: string[], { date, time }: IndiaNo
 
 /** Picks what one card shows from one doctor's upcoming sessions. */
 function summarizeSessions(
-  upcoming: Session[],
+  upcoming: (Session & { seatsLeft: number })[],
   todayDate: string
 ): Pick<DoctorCard, "today" | "nextAvailable"> {
   const todaySessions = upcoming.filter((session) => session.date === todayDate)
-  const openToday = todaySessions.find((session) => countSeatsLeft(session) > 0)
+  const openToday = todaySessions.find((session) => session.seatsLeft > 0)
   const shownToday = openToday ?? todaySessions[0]
 
   const nextOpen = openToday
     ? undefined
-    : upcoming.find((session) => session.date > todayDate && countSeatsLeft(session) > 0)
+    : upcoming.find((session) => session.date > todayDate && session.seatsLeft > 0)
 
   return {
     today: shownToday
       ? {
           start: shownToday.startTime.slice(0, 5),
           end: shownToday.endTime.slice(0, 5),
-          seatsLeft: countSeatsLeft(shownToday),
+          seatsLeft: shownToday.seatsLeft,
         }
       : null,
     nextAvailable: nextOpen ? { date: nextOpen.date, type: nextOpen.type } : null,
   }
-}
-
-/**
- * P4 adds the bookings table. Subtract confirmed, pending and held seats here then,
- * and in tokensToday(). "Tokens today" on P2 should then also skip full doctors.
- */
-export function countSeatsLeft(session: Session): number {
-  return session.capacity
 }

@@ -87,8 +87,11 @@ export type DoctorProfile = {
   timings: { weekdays: number[]; sessions: DoctorTiming[] }
 }
 
-/** ENDED: the time has passed. FULL: no seats left. OPEN: can be booked. */
-export type SessionStatus = "OPEN" | "FULL" | "ENDED"
+/**
+ * OPEN: can be booked. FULL: no seats left. CLOSED: still running, but too late to book.
+ * ENDED: the time has passed.
+ */
+export type SessionStatus = "OPEN" | "FULL" | "CLOSED" | "ENDED"
 
 export type SessionAvailability = DoctorTiming & {
   id: string
@@ -98,9 +101,12 @@ export type SessionAvailability = DoctorTiming & {
   confirmed: number
   /** UPI payment sent, not yet approved by the clinic. */
   pending: number
-  /** Kept for 10 minutes while a patient fills in the details. */
+  /** Kept for 10 minutes while a patient fills in the details. Your own hold is not counted. */
   held: number
   seatsLeft: number
+  /** The token a patient would get now, and about when it is called (ISO). null unless OPEN. */
+  nextToken: number | null
+  estimatedAt: string | null
 }
 
 export type DayAvailability = {

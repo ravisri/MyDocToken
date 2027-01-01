@@ -7,6 +7,7 @@ const DAY_MS = 24 * 60 * 60 * 1000
 const words = {
   en: {
     today: "this",
+    todayName: "Today",
     tomorrow: "tomorrow",
     MORNING: "morning",
     EVENING: "evening",
@@ -15,6 +16,7 @@ const words = {
   },
   te: {
     today: "ఈ రోజు",
+    todayName: "ఈ రోజు",
     tomorrow: "రేపు",
     MORNING: "ఉదయం",
     EVENING: "సాయంత్రం",
@@ -55,16 +57,44 @@ export function formatSessionDay(
   const date = new Date(session.date)
   const isTomorrow = date.getTime() - new Date(serverDate).getTime() === DAY_MS
 
-  // A date without a time is read as UTC, so it must be shown as UTC too.
-  const day = isTomorrow
-    ? text.tomorrow
-    : date.toLocaleDateString(`${language}-IN`, {
-        weekday: "short",
-        day: "numeric",
-        month: "short",
-        timeZone: "UTC",
-      })
+  const day = isTomorrow ? text.tomorrow : formatDate(session.date, language)
   return `${day} ${text[session.type]}`
+}
+
+/** "Mon, 4 Jan". The date looks like "2027-01-04". */
+export function formatDate(date: string, language: Language): string {
+  // A date without a time is read as UTC, so it must be shown as UTC too.
+  return new Date(date).toLocaleDateString(`${language}-IN`, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  })
+}
+
+/** "Today" or "Mon, 4 Jan". */
+export function formatDay(
+  date: string,
+  serverDate: string,
+  language: Language
+): string {
+  return date === serverDate
+    ? words[language].todayName
+    : formatDate(date, language)
+}
+
+/** The parts of "Mon 4 Jan", to show them under each other. */
+export function getDateParts(date: string, language: Language) {
+  const format = (options: Intl.DateTimeFormatOptions) =>
+    new Date(date).toLocaleDateString(`${language}-IN`, {
+      ...options,
+      timeZone: "UTC",
+    })
+  return {
+    weekday: format({ weekday: "short" }),
+    day: format({ day: "numeric" }),
+    month: format({ month: "short" }),
+  }
 }
 
 /** The same day as a title: "This evening", "Tomorrow morning" or "Mon, 4 Jan morning". */
@@ -108,10 +138,10 @@ export function formatClock(value: string, language: Language): string {
 
 function getWeekdayName(day: number, language: Language) {
   // 1 January 2024 was a Monday.
-  return new Date(Date.UTC(2024, 0, day)).toLocaleDateString(
-    `${language}-IN`,
-    { weekday: "long", timeZone: "UTC" }
-  )
+  return new Date(Date.UTC(2024, 0, day)).toLocaleDateString(`${language}-IN`, {
+    weekday: "long",
+    timeZone: "UTC",
+  })
 }
 
 /** "17:30" becomes { time: "5:30", period: "pm" } */

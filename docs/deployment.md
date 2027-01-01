@@ -51,7 +51,7 @@ Use `/api/v1/health` yourself to confirm the database is connected. Do not give 
 
 ## Sample data
 
-`cd backend && npm run db:seed` adds sample clinics, doctors, reviews and two weeks of sessions. Run `npm run db:migrate` first. Run the seed again when its dates run out.
+`cd backend && npm run db:seed` adds sample clinics, doctors, reviews, two weeks of sessions and some bookings for today. Run `npm run db:migrate` first. Run the seed again when its dates run out.
 
 Use it only on a development database. It stops if it finds a clinic it did not add itself, but an empty live database would still get the sample doctors.
 

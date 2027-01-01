@@ -3,12 +3,13 @@ import { z } from "zod"
 import type { AreaListResponse } from "../../../../shared/doctors.js"
 import { specializationEnum } from "../../db/schema.js"
 import { requireUser } from "../auth/session.js"
+import { DAYS_AHEAD } from "../bookings/seats.js"
 import {
   getDoctorAvailability,
   getDoctorProfile,
   listDoctorFeedback,
 } from "./doctor-profile.service.js"
-import { DAYS_AHEAD, listAreas, listDoctors } from "./doctors.service.js"
+import { listAreas, listDoctors } from "./doctors.service.js"
 
 export const doctorRoutes = Router()
 
@@ -74,9 +75,9 @@ doctorRoutes.get("/doctors/:doctorId", async (req, res) => {
 })
 
 doctorRoutes.get("/doctors/:doctorId/availability", async (req, res) => {
-  await requireUser(req)
+  const user = await requireUser(req)
   const { doctorId } = doctorIdSchema.parse(req.params)
-  res.json(await getDoctorAvailability(doctorId, availabilitySchema.parse(req.query)))
+  res.json(await getDoctorAvailability(user.id, doctorId, availabilitySchema.parse(req.query)))
 })
 
 doctorRoutes.get("/doctors/:doctorId/feedback", async (req, res) => {
