@@ -1,0 +1,102 @@
+import type { DoctorCard as Doctor } from "@shared/doctors"
+import { cn } from "cn"
+import {
+  Banknote,
+  CalendarDays,
+  ChevronRight,
+  Clock,
+  Ticket,
+} from "lucide-react"
+import { Link } from "react-router-dom"
+
+import { doctorCardText } from "@/components/app/doctor-card-text"
+import { specializations } from "@/components/app/specializations"
+import { formatSessionDay, formatTimeRange } from "@/lib/format-session"
+import { useLanguageStore, type Language } from "@/stores/language-store"
+
+type DoctorCardProps = {
+  doctor: Doctor
+  /** Today in India, from the same API answer as the doctor. */
+  serverDate: string
+}
+
+/** One doctor in a list. The whole card is a link to the doctor's profile. */
+export function DoctorCard({ doctor, serverDate }: DoctorCardProps) {
+  const language = useLanguageStore((state) => state.language)
+  const text = doctorCardText[language]
+  const { today } = doctor
+  const hasSeats = today !== null && today.seatsLeft > 0
+  const BandIcon = hasSeats ? Ticket : CalendarDays
+
+  return (
+    <Link
+      to={`/doctors/${doctor.id}`}
+      className="flex h-full flex-col overflow-hidden rounded-xl border bg-card text-card-foreground hover:border-primary"
+    >
+      <div className="flex flex-col gap-3 p-4">
+        <div className="flex items-center gap-3">
+          <span
+            aria-hidden
+            className="flex size-14 shrink-0 items-center justify-center rounded-full bg-dusk type-heading text-dusk-foreground"
+          >
+            {getInitial(doctor.name)}
+          </span>
+          <div className="min-w-0">
+            <h3 className="type-heading wrap-break-word">{doctor.name}</h3>
+            <p className="type-caption text-muted-foreground">
+              {specializations[doctor.specialization].name[language]}
+              {doctor.distanceKm !== null &&
+                ` · ${doctor.distanceKm} ${text.km}`}
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-x-4 gap-y-1 type-caption">
+          {today && (
+            <p className="flex items-center gap-1">
+              <Clock className="size-4 shrink-0 text-primary" aria-hidden />
+              {formatTimeRange(today.start, today.end, language)}
+            </p>
+          )}
+          <p className="flex items-center gap-1">
+            <Banknote className="size-4 shrink-0 text-primary" aria-hidden />₹
+            {doctor.fee.toLocaleString("en-IN")},{" "}
+            {text.payment[doctor.paymentMode]}
+          </p>
+        </div>
+      </div>
+
+      <div
+        className={cn(
+          "mt-auto flex items-center gap-2 px-4 py-3",
+          hasSeats ? "bg-secondary text-secondary-foreground" : "bg-muted"
+        )}
+      >
+        <BandIcon className="size-5 shrink-0" aria-hidden />
+        <p className="grow type-label">
+          {getAvailability(doctor, serverDate, language)}
+        </p>
+        <ChevronRight className="size-5 shrink-0" aria-hidden />
+      </div>
+    </Link>
+  )
+}
+
+/** The bottom line of the card: seats today, or the next open day. */
+function getAvailability(
+  { today, nextAvailable }: Doctor,
+  serverDate: string,
+  language: Language
+): string {
+  const text = doctorCardText[language]
+  if (today && today.seatsLeft > 0) return text.seatsLeft(today.seatsLeft)
+
+  const nextDay =
+    nextAvailable && formatSessionDay(nextAvailable, serverDate, language)
+  if (today) return nextDay ? text.fullNext(nextDay) : text.fullToday
+  return nextDay ? text.next(nextDay) : text.noOpenDays
+}
+
+/** "Dr. Lakshmi Rao" becomes "L" */
+function getInitial(name: string) {
+  return name.replace(/^dr\.?\s+/i, "").charAt(0)
+}

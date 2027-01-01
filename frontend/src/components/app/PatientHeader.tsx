@@ -3,7 +3,9 @@ import { CalendarDays, CircleHelp, House } from "lucide-react"
 import { Link } from "react-router-dom"
 
 import { LanguageButton } from "@/components/app/LanguageButton"
+import { LogoutButton } from "@/components/app/LogoutButton"
 import { patientNavText } from "@/components/app/patient-nav-text"
+import { ThemeButton } from "@/components/app/ThemeButton"
 import { useLanguageStore } from "@/stores/language-store"
 
 const navItems = [
@@ -24,7 +26,7 @@ export function PatientHeader({ section }: PatientHeaderProps) {
 
   return (
     <header className="hidden bg-card text-card-foreground md:block">
-      <div className="mx-auto flex max-w-300 flex-wrap items-center gap-x-8 gap-y-2 px-6 py-3">
+      <div className="mx-auto flex max-w-300 flex-wrap items-center gap-x-4 gap-y-2 px-6 py-3 lg:gap-x-8">
         <p className="type-heading">MyDocToken</p>
         <nav
           aria-label={text.mainMenu}
@@ -36,7 +38,7 @@ export function PatientHeader({ section }: PatientHeaderProps) {
               to={to}
               aria-current={key === section ? "true" : undefined}
               className={cn(
-                "flex min-h-(--control) items-center gap-2 rounded-lg px-4 type-label",
+                "flex min-h-(--control) items-center gap-2 rounded-lg px-2 type-label lg:px-4",
                 key === section
                   ? "bg-secondary text-secondary-foreground"
                   : "hover:bg-accent"
@@ -47,7 +49,11 @@ export function PatientHeader({ section }: PatientHeaderProps) {
             </Link>
           ))}
         </nav>
-        <LanguageButton />
+        <div className="flex items-center gap-2">
+          <LanguageButton />
+          <ThemeButton />
+          <LogoutButton />
+        </div>
       </div>
     </header>
   )

@@ -2,6 +2,7 @@ import type { CurrentUser, GoogleSignInRequest } from "@shared/auth"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { ApiError, apiGet, apiPost } from "@/lib/api-client"
+import { useLocationStore } from "@/stores/location-store"
 
 /** Where the signed-in user is kept in the query cache. */
 export const currentUserKey = ["me"]
@@ -37,6 +38,26 @@ export function useSignIn() {
       // Stop an older "signed out" answer from arriving late and replacing the user.
       await queryClient.cancelQueries({ queryKey: currentUserKey })
       queryClient.setQueryData(currentUserKey, user)
+    },
+  })
+}
+
+/** Ends the session on the server, then forgets this person's data in the browser. */
+export function useSignOut() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: () => apiPost<void>("/auth/logout"),
+    onSuccess: async () => {
+      // Stop an older "signed in" answer from arriving late and restoring the user.
+      await queryClient.cancelQueries()
+      queryClient.setQueryData(currentUserKey, null)
+
+      // The next person on this device must not see the last person's data.
+      queryClient.removeQueries({
+        predicate: (query) => query.queryKey[0] !== currentUserKey[0],
+      })
+      useLocationStore.setState({ area: null, coordinates: null })
     },
   })
 }

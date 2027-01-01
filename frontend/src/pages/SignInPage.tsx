@@ -6,6 +6,7 @@ import { GoogleSignInButton } from "@/components/app/GoogleSignInButton"
 import { LanguageButton } from "@/components/app/LanguageButton"
 import { PatientFooter } from "@/components/app/PatientFooter"
 import { PatientHeader } from "@/components/app/PatientHeader"
+import { ThemeButton } from "@/components/app/ThemeButton"
 import { TokenBird } from "@/components/app/TokenBird"
 import { getSafeNextPath } from "@/lib/safe-next-path"
 import { signInText, type SignInText } from "@/pages/sign-in-text"
@@ -49,7 +50,10 @@ function WelcomePanel({ text }: { text: SignInText }) {
     <div className="flex flex-col gap-4 bg-feather px-4 pt-3 text-feather-foreground md:flex-1 md:justify-between md:gap-6 md:px-10 md:pt-10">
       <header className="flex items-center justify-between gap-3 md:hidden">
         <p className="type-heading">MyDocToken</p>
-        <LanguageButton className="border-transparent px-4" />
+        <div className="flex items-center gap-1">
+          <LanguageButton className="border-transparent px-2" />
+          <ThemeButton className="border-transparent" />
+        </div>
       </header>
 
       <ul className="hidden flex-col gap-3 md:flex">

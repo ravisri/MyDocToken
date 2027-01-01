@@ -8,6 +8,13 @@
       "when": 1798802347453,
       "tag": "0000_users_and_login_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798809377738,
+      "tag": "0001_clinics_doctors_sessions",
+      "breakpoints": true
     }
   ]
 }

@@ -48,6 +48,12 @@ Use Node 22 or later. The host needs the whole repository, because the backend a
 
 Use `/api/v1/health` yourself to confirm the database is connected. Do not give it to the host for repeated checks: it queries the database each time, which can keep a free database awake and use up its hours.
 
+## Sample data
+
+`cd backend && npm run db:seed` adds sample clinics, doctors and two weeks of sessions. Run `npm run db:migrate` first. Run the seed again when its dates run out.
+
+Use it only on a development database. It stops if it finds a clinic it did not add itself, but an empty live database would still get the sample doctors.
+
 ## Change the database
 
 1. Create the new PostgreSQL database, in the same region as the backend.

@@ -1,0 +1,37 @@
+import { Router } from "express"
+import { z } from "zod"
+import type { AreaListResponse } from "../../../../shared/doctors.js"
+import { requireUser } from "../auth/session.js"
+import { listAreas, listDoctors } from "./doctors.service.js"
+
+export const doctorRoutes = Router()
+
+// Query values arrive as text. An empty one is an error, because Number("") would be 0.
+const numberText = z.string().trim().min(1).transform(Number)
+
+const doctorListSchema = z
+  .object({
+    area: z.string().trim().min(1).max(100).optional(),
+    lat: numberText.pipe(z.number().min(-90).max(90)).optional(),
+    lng: numberText.pipe(z.number().min(-180).max(180)).optional(),
+    today: z.literal("1").optional(),
+    limit: numberText.pipe(z.number().int().min(1).max(50)).default(20),
+  })
+  .refine(({ lat, lng }) => (lat === undefined) === (lng === undefined), {
+    path: ["lat"],
+    error: "Send lat and lng together",
+  })
+
+doctorRoutes.get("/areas", async (req, res) => {
+  await requireUser(req)
+  const body: AreaListResponse = { areas: await listAreas() }
+  res.json(body)
+})
+
+doctorRoutes.get("/doctors", async (req, res) => {
+  await requireUser(req)
+  const { area, lat, lng, today, limit } = doctorListSchema.parse(req.query)
+
+  const location = lat !== undefined && lng !== undefined ? { lat, lng } : undefined
+  res.json(await listDoctors({ area, location, onlyToday: today === "1", limit }))
+})

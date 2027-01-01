@@ -57,6 +57,9 @@ async function request<T>(url: string, options: RequestInit): Promise<T> {
     throw new ApiError(0, "NETWORK", "Could not reach the server")
   }
 
+  // 204 means success with nothing to read, such as after logout.
+  if (response.status === 204) return undefined as T
+
   // A sleeping host or a wrong address can answer with HTML instead of JSON.
   const body: unknown = await response.json().catch(() => undefined)
 
@@ -83,11 +86,13 @@ export function apiGet<T>(
   return request<T>(buildUrl(path, options.params), { signal: options.signal })
 }
 
-/** T is the response type from shared/. The body is sent as JSON. */
-export function apiPost<T>(path: string, body: object): Promise<T> {
+/** T is the response type from shared/. The body, if any, is sent as JSON. */
+export function apiPost<T>(path: string, body?: object): Promise<T> {
   return request<T>(buildUrl(path), {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+    ...(body && {
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
   })
 }

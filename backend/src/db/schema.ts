@@ -1,4 +1,16 @@
-import { index, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
+import {
+  date,
+  doublePrecision,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  text,
+  time,
+  timestamp,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core"
 
 /** Everyone who has signed in: patients, doctors and clinic staff. */
 export const users = pgTable("users", {
@@ -25,4 +37,65 @@ export const loginSessions = pgTable(
   (table) => [index("login_sessions_user_id_idx").on(table.userId)]
 )
 
+// Keep these three lists the same as the types in shared/doctors.ts.
+export const specializationEnum = pgEnum("specialization", [
+  "GENERAL",
+  "CHILDREN",
+  "WOMEN",
+  "SKIN",
+  "TEETH",
+  "EYES",
+  "BONES",
+  "ENT",
+])
+export const paymentModeEnum = pgEnum("payment_mode", ["CLINIC", "UPI"])
+export const sessionTypeEnum = pgEnum("session_type", ["MORNING", "EVENING"])
+
+export const clinics = pgTable("clinics", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  area: text("area").notNull(),
+  city: text("city").notNull(),
+  latitude: doublePrecision("latitude").notNull(),
+  longitude: doublePrecision("longitude").notNull(),
+  paymentMode: paymentModeEnum("payment_mode").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const doctors = pgTable(
+  "doctors",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: uuid("clinic_id")
+      .notNull()
+      .references(() => clinics.id),
+    name: text("name").notNull(),
+    specialization: specializationEnum("specialization").notNull(),
+    // Whole rupees
+    fee: integer("fee").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("doctors_clinic_id_idx").on(table.clinicId)]
+)
+
+/** One doctor's morning or evening on one date. Dates and times are India time. */
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    doctorId: uuid("doctor_id")
+      .notNull()
+      .references(() => doctors.id),
+    date: date("date").notNull(),
+    type: sessionTypeEnum("type").notNull(),
+    startTime: time("start_time").notNull(),
+    endTime: time("end_time").notNull(),
+    // The most tokens this session can give, walk-ins included.
+    capacity: integer("capacity").notNull(),
+  },
+  // Also makes "sessions of this doctor from this date" a fast lookup.
+  (table) => [unique("sessions_doctor_date_type_key").on(table.doctorId, table.date, table.type)]
+)
+
 export type User = typeof users.$inferSelect
+export type Session = typeof sessions.$inferSelect

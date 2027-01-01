@@ -137,9 +137,8 @@ Error shape: `{ "error": { "code": "SEAT_FULL", "message": "...", "fields": {} }
 
 | Method and path | Page | Purpose |
 |---|---|---|
-| `GET /specializations` | P1, P2 | List for the icon grid |
-| `GET /areas?q=` | P1 | Area search; "Areas with clinics" when location is off |
-| `GET /doctors?area=&lat=&lng=&spec=&today=&sort=&page=` | P1, P2 | Cards plus counts per specialization |
+| `GET /areas` | P1 | All areas with doctors, most doctors first. The browser filters this short list |
+| `GET /doctors?area=&lat=&lng=&today=1&limit=` | P1, P2 | Cards. With a location: within 25 km, nearest first. P2 adds `spec`, `sort`, `page` and counts per specialization |
 | `GET /doctors/:id` | P3 | Profile, clinic, timings, rating |
 | `GET /doctors/:id/feedback?page=` | P3 | Reviews and replies |
 | `GET /doctors/:id/availability?from=&days=8` | P3, P4 | Sessions, seats left, next token, estimate |
@@ -152,12 +151,15 @@ Error shape: `{ "error": { "code": "SEAT_FULL", "message": "...", "fields": {} }
 | `PUT /bookings/:id/patient` | P5 | Saves the patient; confirms if pay at clinic |
 | `POST /me/push-subscriptions` | P9 | "Turn on alerts"; can wait until Batch 3 |
 
+The 8 specializations are fixed values in `shared/doctors.ts`, so they need no endpoint. Their icons and names live in the frontend.
+
 ```jsonc
-// GET /doctors  item
-{ "id": "d1", "name": "Dr. Lakshmi Rao", "specialization": "general",
+// GET /doctors  item. The list comes with "serverDate", today's date in India
+{ "id": "d1", "name": "Dr. Lakshmi Rao", "specialization": "GENERAL",
   "clinic": { "id": "c1", "name": "Sri Sai Clinic" }, "distanceKm": 1.2,
   "fee": 300, "paymentMode": "CLINIC",
-  "today": { "label": "5–8 pm", "seatsLeft": 19 }, "nextAvailable": null }
+  "today": { "start": "17:00", "end": "20:00", "seatsLeft": 19 },
+  "nextAvailable": null } // when today is full or closed: { "date": "2027-01-01", "type": "MORNING" }
 
 // GET /doctors/:id/availability  item
 { "date": "2026-12-31", "closed": false, "sessions": [
