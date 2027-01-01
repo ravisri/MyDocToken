@@ -1,12 +1,6 @@
 import type { DoctorCard as Doctor } from "@shared/doctors"
 import { cn } from "cn"
-import {
-  Banknote,
-  CalendarDays,
-  ChevronRight,
-  Clock,
-  Ticket,
-} from "lucide-react"
+import { CalendarDays, ChevronRight, Clock, Ticket, Wallet } from "lucide-react"
 import { Link } from "react-router-dom"
 
 import { doctorCardText } from "@/components/app/doctor-card-text"
@@ -14,14 +8,22 @@ import { specializations } from "@/components/app/specializations"
 import { formatSessionDay, formatTimeRange } from "@/lib/format-session"
 import { useLanguageStore, type Language } from "@/stores/language-store"
 
+/** From this many tokens down, the card says "Only". */
+const FEW_TOKENS = 5
+
 type DoctorCardProps = {
   doctor: Doctor
   /** Today in India, from the same API answer as the doctor. */
   serverDate: string
+  showClinic?: boolean
 }
 
 /** One doctor in a list. The whole card is a link to the doctor's profile. */
-export function DoctorCard({ doctor, serverDate }: DoctorCardProps) {
+export function DoctorCard({
+  doctor,
+  serverDate,
+  showClinic = false,
+}: DoctorCardProps) {
   const language = useLanguageStore((state) => state.language)
   const text = doctorCardText[language]
   const { today } = doctor
@@ -48,6 +50,11 @@ export function DoctorCard({ doctor, serverDate }: DoctorCardProps) {
               {doctor.distanceKm !== null &&
                 ` · ${doctor.distanceKm} ${text.km}`}
             </p>
+            {showClinic && (
+              <p className="type-caption wrap-break-word text-muted-foreground">
+                {doctor.clinic.name}
+              </p>
+            )}
           </div>
         </div>
         <div className="flex flex-wrap gap-x-4 gap-y-1 type-caption">
@@ -58,7 +65,7 @@ export function DoctorCard({ doctor, serverDate }: DoctorCardProps) {
             </p>
           )}
           <p className="flex items-center gap-1">
-            <Banknote className="size-4 shrink-0 text-primary" aria-hidden />₹
+            <Wallet className="size-4 shrink-0 text-primary" aria-hidden />₹
             {doctor.fee.toLocaleString("en-IN")},{" "}
             {text.payment[doctor.paymentMode]}
           </p>
@@ -88,7 +95,11 @@ function getAvailability(
   language: Language
 ): string {
   const text = doctorCardText[language]
-  if (today && today.seatsLeft > 0) return text.seatsLeft(today.seatsLeft)
+  if (today && today.seatsLeft > 0) {
+    return today.seatsLeft <= FEW_TOKENS
+      ? text.fewSeatsLeft(today.seatsLeft)
+      : text.seatsLeft(today.seatsLeft)
+  }
 
   const nextDay =
     nextAvailable && formatSessionDay(nextAvailable, serverDate, language)

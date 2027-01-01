@@ -2,20 +2,27 @@ import { useId, useState, type FormEvent } from "react"
 import { LocateFixed, MapPin, MapPinOff, Search } from "lucide-react"
 
 import { useAreas } from "@/api/doctors"
+import { areaSearchText } from "@/components/app/area-search-text"
 import { AppAutocomplete } from "@/components/app/AppAutocomplete"
 import { AppButton } from "@/components/app/AppButton"
 import { getPosition, type PositionProblem } from "@/lib/get-position"
-import type { HomeText } from "@/pages/home-text"
+import { useLanguageStore } from "@/stores/language-store"
 import { useLocationStore } from "@/stores/location-store"
 
 type AreaSearchFormProps = {
-  text: HomeText
-  /** Runs after the patient picks an area or shares their location. */
+  /** Runs after "See doctors". */
   onChosen: () => void
+  /** Runs after "Use my location". Leave it out to do the same as onChosen. */
+  onLocated?: () => void
 }
 
 /** Saves the chosen place in the location store. It does not load doctors itself. */
-export function AreaSearchForm({ text, onChosen }: AreaSearchFormProps) {
+export function AreaSearchForm({
+  onChosen,
+  onLocated = onChosen,
+}: AreaSearchFormProps) {
+  const language = useLanguageStore((state) => state.language)
+  const text = areaSearchText[language]
   const fieldId = useId()
   const { area, coordinates, setArea, setCoordinates } = useLocationStore()
   const { data: areaList } = useAreas()
@@ -68,7 +75,7 @@ export function AreaSearchForm({ text, onChosen }: AreaSearchFormProps) {
     if (position.ok) {
       setCoordinates(position.coordinates)
       setTypedArea("")
-      onChosen()
+      onLocated()
     } else {
       setProblem(position.problem)
     }

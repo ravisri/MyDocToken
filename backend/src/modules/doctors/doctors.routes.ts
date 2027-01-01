@@ -1,6 +1,7 @@
 import { Router } from "express"
 import { z } from "zod"
 import type { AreaListResponse } from "../../../../shared/doctors.js"
+import { specializationEnum } from "../../db/schema.js"
 import { requireUser } from "../auth/session.js"
 import { listAreas, listDoctors } from "./doctors.service.js"
 
@@ -14,7 +15,10 @@ const doctorListSchema = z
     area: z.string().trim().min(1).max(100).optional(),
     lat: numberText.pipe(z.number().min(-90).max(90)).optional(),
     lng: numberText.pipe(z.number().min(-180).max(180)).optional(),
+    spec: z.enum(specializationEnum.enumValues).optional(),
     today: z.literal("1").optional(),
+    sort: z.enum(["nearest", "fee", "tokens"]).default("nearest"),
+    page: numberText.pipe(z.number().int().min(1).max(1000)).default(1),
     limit: numberText.pipe(z.number().int().min(1).max(50)).default(20),
   })
   .refine(({ lat, lng }) => (lat === undefined) === (lng === undefined), {
@@ -30,8 +34,18 @@ doctorRoutes.get("/areas", async (req, res) => {
 
 doctorRoutes.get("/doctors", async (req, res) => {
   await requireUser(req)
-  const { area, lat, lng, today, limit } = doctorListSchema.parse(req.query)
+  const { area, lat, lng, spec, today, sort, page, limit } = doctorListSchema.parse(req.query)
 
   const location = lat !== undefined && lng !== undefined ? { lat, lng } : undefined
-  res.json(await listDoctors({ area, location, onlyToday: today === "1", limit }))
+  res.json(
+    await listDoctors({
+      area,
+      location,
+      specialization: spec,
+      onlyToday: today === "1",
+      sort,
+      page,
+      limit,
+    })
+  )
 })

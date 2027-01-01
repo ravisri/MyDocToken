@@ -1,16 +1,18 @@
 import type { ReactNode, Ref } from "react"
 import type { Area } from "@shared/doctors"
-import type { UseQueryResult } from "@tanstack/react-query"
 import { cn } from "cn"
-import { ChevronRight, Hospital } from "lucide-react"
+import { ChevronRight } from "lucide-react"
 import { Link } from "react-router-dom"
 
 import { useAreas, useDoctorsToday } from "@/api/doctors"
 import { AppButton, appButtonSizes } from "@/components/app/AppButton"
 import { DoctorCard } from "@/components/app/DoctorCard"
+import { LoadingCards } from "@/components/app/LoadingCards"
+import { MessageCard } from "@/components/app/MessageCard"
 import { buttonVariants } from "@/components/ui/button"
-import { Skeleton } from "@/components/ui/skeleton"
 import { getDoctorListPath } from "@/lib/doctor-list-path"
+import { isFailed } from "@/lib/is-failed"
+import { isSameArea } from "@/lib/is-same-area"
 import type { HomeText } from "@/pages/home-text"
 import { useLocationStore } from "@/stores/location-store"
 
@@ -72,7 +74,7 @@ export function NearYouToday({
         </MessageCard>
       )
     }
-    if (isLoading) return <LoadingCards />
+    if (isLoading) return <LoadingCards className={gridClass} />
     if (hasDoctors) {
       return (
         <ul className={gridClass}>
@@ -106,7 +108,7 @@ export function NearYouToday({
         </h2>
         {hasDoctors && (
           <Link
-            to={getDoctorListPath({ area })}
+            to={getDoctorListPath({ area, coordinates })}
             className="inline-flex min-h-(--control) shrink-0 items-center gap-1 type-label text-primary hover:text-foreground"
           >
             {text.seeAll}
@@ -121,11 +123,6 @@ export function NearYouToday({
       {renderContent()}
     </section>
   )
-}
-
-/** Nothing to show: the request failed, or the phone is offline. */
-function isFailed(query: UseQueryResult) {
-  return query.data === undefined && (query.isError || query.isPaused)
 }
 
 type NoDoctorsProps = {
@@ -189,14 +186,6 @@ function NoDoctors({
   )
 }
 
-/** The API accepts "Hanamkonda" and "Hanamkonda, Warangal", so this does too. */
-function isSameArea({ name, city }: Area, typed: string) {
-  const value = typed.toLowerCase()
-  return (
-    value === name.toLowerCase() || value === `${name}, ${city}`.toLowerCase()
-  )
-}
-
 type AreaButtonsProps = {
   areas: Area[]
   onChooseArea: (area: string) => void
@@ -217,37 +206,5 @@ function AreaButtons({ areas, onChooseArea }: AreaButtonsProps) {
         </li>
       ))}
     </ul>
-  )
-}
-
-type MessageCardProps = {
-  title: string
-  detail?: string
-  children?: ReactNode
-}
-
-function MessageCard({ title, detail, children }: MessageCardProps) {
-  return (
-    <div
-      role="status"
-      className="flex flex-col items-center gap-3 rounded-xl border bg-card px-4 py-6 text-center"
-    >
-      <span className="flex size-16 items-center justify-center rounded-full bg-secondary text-secondary-foreground">
-        <Hospital className="size-7" aria-hidden />
-      </span>
-      <h3 className="type-heading wrap-anywhere">{title}</h3>
-      {detail && <p className="type-body">{detail}</p>}
-      {children}
-    </div>
-  )
-}
-
-function LoadingCards() {
-  return (
-    <div aria-hidden className={gridClass}>
-      <Skeleton className="h-44 rounded-xl" />
-      <Skeleton className="h-44 rounded-xl" />
-      <Skeleton className="hidden h-44 rounded-xl lg:block" />
-    </div>
   )
 }

@@ -1,7 +1,13 @@
 import { and, asc, count, desc, eq, exists, gt, inArray, lte, or, sql, type SQL } from "drizzle-orm"
-import type { Area, DoctorCard, DoctorListResponse } from "../../../../shared/doctors.js"
+import type {
+  Area,
+  DoctorCard,
+  DoctorListResponse,
+  DoctorSort,
+  Specialization,
+} from "../../../../shared/doctors.js"
 import { db } from "../../db/client.js"
-import { clinics, doctors, sessions, type Session } from "../../db/schema.js"
+import { clinics, doctors, sessions, specializationEnum, type Session } from "../../db/schema.js"
 import { addDays, getIndiaNow } from "../../lib/india-time.js"
 
 const NEARBY_KM = 25
@@ -13,7 +19,10 @@ type Location = { lat: number; lng: number }
 type DoctorFilters = {
   area?: string | undefined
   location?: Location | undefined
+  specialization?: Specialization | undefined
   onlyToday: boolean
+  sort: DoctorSort
+  page: number
   limit: number
 }
 
@@ -27,11 +36,26 @@ export async function listAreas(): Promise<Area[]> {
     .orderBy(desc(count()), asc(clinics.area), asc(clinics.city))
 }
 
-/** Nearest first when there is a location, otherwise by name. */
+/** "nearest" needs a location. Without one, that order is by name. */
 export async function listDoctors(filters: DoctorFilters): Promise<DoctorListResponse> {
-  const { area, location, onlyToday, limit } = filters
+  const { area, location, specialization, onlyToday, sort, page, limit } = filters
   const now = getIndiaNow()
   const distance = location ? distanceKm(location) : undefined
+
+  // and() skips the conditions that are undefined.
+  const matches = and(
+    area ? isInArea(area) : undefined,
+    distance ? lte(distance, NEARBY_KM) : undefined,
+    onlyToday ? hasSessionToday(now) : undefined
+  )
+
+  const [specializationCounts, nearestArea] = await Promise.all([
+    countBySpecialization(matches),
+    distance ? findNearestArea(distance) : null,
+  ])
+  const total = specialization
+    ? specializationCounts[specialization]
+    : Object.values(specializationCounts).reduce((sum, value) => sum + value, 0)
 
   const rows = await db
     .select({
@@ -41,16 +65,17 @@ export async function listDoctors(filters: DoctorFilters): Promise<DoctorListRes
     })
     .from(doctors)
     .innerJoin(clinics, eq(clinics.id, doctors.clinicId))
-    .where(
-      // and() skips the conditions that are undefined.
-      and(
-        area ? isInArea(area) : undefined,
-        distance ? lte(distance, NEARBY_KM) : undefined,
-        onlyToday ? hasSessionToday(now) : undefined
-      )
+    .where(and(matches, specialization ? eq(doctors.specialization, specialization) : undefined))
+    .orderBy(
+      ...(sort === "fee" ? [asc(doctors.fee)] : []),
+      ...(sort === "tokens" ? [desc(tokensToday(now))] : []),
+      // Equal doctors need a fixed order, or one could appear on two pages.
+      ...(distance ? [asc(distance)] : []),
+      asc(doctors.name),
+      asc(doctors.id)
     )
-    .orderBy(...(distance ? [asc(distance)] : []), asc(doctors.name), asc(doctors.id))
     .limit(limit)
+    .offset((page - 1) * limit)
 
   // One query for all doctors, instead of one query per doctor.
   const upcoming = await findUpcomingSessions(
@@ -73,7 +98,42 @@ export async function listDoctors(filters: DoctorFilters): Promise<DoctorListRes
         now.date
       ),
     })),
+    total,
+    specializationCounts,
+    nearestArea,
   }
+}
+
+/** Ignores the other filters, so the name stays the same while the patient filters. */
+async function findNearestArea(
+  distance: SQL<number>
+): Promise<DoctorListResponse["nearestArea"]> {
+  const [nearest] = await db
+    .select({ name: clinics.area, city: clinics.city })
+    .from(clinics)
+    .innerJoin(doctors, eq(doctors.clinicId, clinics.id))
+    .where(lte(distance, NEARBY_KM))
+    .orderBy(asc(distance), asc(clinics.id))
+    .limit(1)
+  return nearest ?? null
+}
+
+async function countBySpecialization(
+  matches: SQL | undefined
+): Promise<Record<Specialization, number>> {
+  const rows = await db
+    .select({ specialization: doctors.specialization, value: count() })
+    .from(doctors)
+    .innerJoin(clinics, eq(clinics.id, doctors.clinicId))
+    .where(matches)
+    .groupBy(doctors.specialization)
+
+  // The database returns no row for a specialization without doctors, so start from 0.
+  const counts = Object.fromEntries(
+    specializationEnum.enumValues.map((id) => [id, 0])
+  ) as Record<Specialization, number>
+  for (const row of rows) counts[row.specialization] = row.value
+  return counts
 }
 
 /** Accepts "Hanamkonda", and "Hanamkonda, Warangal" for names used in several cities. */
@@ -104,6 +164,24 @@ function hasSessionToday({ date, time }: IndiaNow): SQL {
         and(eq(sessions.doctorId, doctors.id), eq(sessions.date, date), gt(sessions.endTime, time))
       )
   )
+}
+
+/** Tokens left in the session the card shows: the first one today that still has some. */
+function tokensToday({ date, time }: IndiaNow): SQL {
+  const firstOpenSession = db
+    .select({ seatsLeft: sessions.capacity })
+    .from(sessions)
+    .where(
+      and(
+        eq(sessions.doctorId, doctors.id),
+        eq(sessions.date, date),
+        gt(sessions.endTime, time),
+        gt(sessions.capacity, 0)
+      )
+    )
+    .orderBy(asc(sessions.startTime))
+    .limit(1)
+  return sql`coalesce((${firstOpenSession}), 0)`
 }
 
 /** Sessions that have not ended yet, earliest first. */
@@ -148,7 +226,10 @@ function summarizeSessions(
   }
 }
 
-/** P4 adds the bookings table. Subtract confirmed, pending and held seats here then. */
+/**
+ * P4 adds the bookings table. Subtract confirmed, pending and held seats here then,
+ * and in tokensToday(). "Tokens today" on P2 should then also skip full doctors.
+ */
 function countSeatsLeft(session: Session): number {
   return session.capacity
 }

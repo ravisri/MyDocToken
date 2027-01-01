@@ -1,7 +1,7 @@
 import { useRef } from "react"
 import { cn } from "cn"
 import { Bell, Hospital, House, Ticket } from "lucide-react"
-import { Link } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
 
 import { AreaSearchForm } from "@/components/app/AreaSearchForm"
 import { LanguageButton } from "@/components/app/LanguageButton"
@@ -24,6 +24,7 @@ import { useLocationStore } from "@/stores/location-store"
 export function HomePage() {
   const language = useLanguageStore((state) => state.language)
   const text = homeText[language]
+  const navigate = useNavigate()
   const resultsHeadingRef = useRef<HTMLHeadingElement>(null)
 
   // On phones the results are below the screen, so bring them into view.
@@ -33,10 +34,20 @@ export function HomePage() {
     resultsHeadingRef.current?.focus({ preventScroll: true })
   }
 
+  /** The form has already saved the place in the store. */
+  function openDoctorList() {
+    const { area, coordinates } = useLocationStore.getState()
+    void navigate(getDoctorListPath({ area, coordinates }))
+  }
+
   return (
     <PatientLayout section="home">
       <main>
-        <Hero text={text} onPlaceChosen={showResults} />
+        <Hero
+          text={text}
+          onPlaceChosen={openDoctorList}
+          onLocated={showResults}
+        />
         <div className="mx-auto flex max-w-300 flex-col gap-8 px-4 py-8 md:gap-12 md:px-6 md:pt-12 md:pb-16">
           <SpecializationGrid text={text} />
           <NearYouToday
@@ -55,6 +66,7 @@ export function HomePage() {
 type HeroProps = {
   text: HomeText
   onPlaceChosen: () => void
+  onLocated: () => void
 }
 
 /**
@@ -62,7 +74,7 @@ type HeroProps = {
  * Phone: the form overlaps the bottom edge of the colour.
  * Desktop: "contents" removes the inner boxes, so text, form and bird share one grid.
  */
-function Hero({ text, onPlaceChosen }: HeroProps) {
+function Hero({ text, onPlaceChosen, onLocated }: HeroProps) {
   return (
     <div className="text-feather-foreground md:bg-feather">
       <div className="mx-auto max-w-300 md:grid md:grid-cols-[minmax(0,45rem)_auto] md:justify-between md:gap-x-12 md:px-6 md:pt-10">
@@ -84,7 +96,7 @@ function Hero({ text, onPlaceChosen }: HeroProps) {
           </div>
         </div>
         <div className="relative -mt-22 px-4 md:mt-0 md:px-0 md:pb-16">
-          <AreaSearchForm text={text} onChosen={onPlaceChosen} />
+          <AreaSearchForm onChosen={onPlaceChosen} onLocated={onLocated} />
         </div>
       </div>
     </div>
@@ -93,7 +105,7 @@ function Hero({ text, onPlaceChosen }: HeroProps) {
 
 function SpecializationGrid({ text }: { text: HomeText }) {
   const language = useLanguageStore((state) => state.language)
-  const area = useLocationStore((state) => state.area)
+  const { area, coordinates } = useLocationStore()
 
   return (
     <section>
@@ -104,7 +116,7 @@ function SpecializationGrid({ text }: { text: HomeText }) {
           return (
             <li key={id}>
               <Link
-                to={getDoctorListPath({ area, spec: id })}
+                to={getDoctorListPath({ area, coordinates, spec: id })}
                 className="flex flex-col items-center gap-2 rounded-lg text-center type-caption hover:text-primary"
               >
                 <span

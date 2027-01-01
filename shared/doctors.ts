@@ -42,9 +42,19 @@ export type DoctorCard = {
   nextAvailable: { date: string; type: SessionType } | null
 }
 
+/** Order of the list. "tokens" puts the most tokens left today first. */
+export type DoctorSort = "nearest" | "fee" | "tokens"
+
 /** GET /doctors */
 export type DoctorListResponse = {
   /** Today in India, like "2026-12-31". Compare dates with this, not with the phone's clock. */
   serverDate: string
+  /** One page of the list. */
   doctors: DoctorCard[]
+  /** All doctors that match the filters, on every page. */
+  total: number
+  /** Matches for each specialization. Ignores the chosen one, so the others keep their numbers. */
+  specializationCounts: Record<Specialization, number>
+  /** Area of the closest clinic within 25 km. null without a location, or when none is near. */
+  nearestArea: { name: string; city: string } | null
 }
