@@ -1,6 +1,10 @@
 # MyDocToken
 
-Flow, routes, API and status models: see `docs/app-analysis.md`.
+## Where to look
+
+- Start with `docs/code-map.md`: what is built and where. Open only the files the task needs; do not scan the whole app.
+- Flow, routes, API and status models: `docs/app-analysis.md`. Grep for the page ID or heading and read only that part.
+- One page's design and decisions: `docs/pages/<ID>.md`. To build a page, use the `build-page` skill.
 
 ## Frontend state management
 

@@ -2,9 +2,9 @@
 
 ## Context
 
-The design has 44 pages (16 patient, 6 reception, 3 doctor, 9 owner, 6 admin, 4 shared), each for phone and desktop. The repo is a bare starter: `frontend/` is Vite + React 19 + Tailwind 4 + shadcn with one `Button`, and `backend/src/index.ts` prints "Hello".
+The design has 44 pages (16 patient, 6 reception, 3 doctor, 9 owner, 6 admin, 4 shared), each for phone and desktop.
 
-This document covers the application flow, routing and API. Nothing described here is built yet. First build target: **Batch 1, book a token**.
+This document covers the application flow, routing and API. For what is built so far, see `docs/code-map.md`. First build target: **Batch 1, book a token**.
 
 Design: https://claude.ai/code/artifact/e27d3b0a-8857-425f-9196-789e3c662a92
 
