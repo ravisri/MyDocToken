@@ -1,4 +1,5 @@
 import type { PaymentMode, SessionType, Specialization } from "./doctors.js"
+import type { Relation } from "./family.js"
 
 /** See "Status models" in docs/app-analysis.md. */
 export type BookingStatus =
@@ -14,7 +15,24 @@ export type BookingStatus =
 /** POST /bookings. Holds a seat for 10 minutes. */
 export type CreateBookingRequest = { sessionId: string }
 
-/** Answer of POST /bookings and GET /bookings/:id */
+export type Problem = "FEVER" | "COUGH_COLD" | "PAIN" | "FOLLOW_UP"
+
+/** PUT /bookings/:id/patient. Saves who is coming and confirms the booking. */
+export type SavePatientRequest = {
+  /** null adds a new person, or the user themselves when relation is SELF. */
+  familyMemberId: string | null
+  /** Used only when familyMemberId is null. */
+  relation: Relation | null
+  name: string
+  /** In years. 0 for a baby. */
+  age: number
+  /** 10 digits, without +91 */
+  phone: string
+  problems: Problem[]
+  note: string
+}
+
+/** Answer of every /bookings endpoint. */
 export type Booking = {
   id: string
   /** For people to read out, like "MDT-2231". */
@@ -25,6 +43,8 @@ export type Booking = {
   estimatedAt: string
   /** When the seat is released. Only for a booking that is or was held. */
   holdExpiresAt: string | null
+  /** "I need more time" works once per hold. */
+  canExtend: boolean
   /** Time of this answer. Count down from holdExpiresAt - serverNow, not with the phone's clock. */
   serverNow: string
   /** Today in India, like "2026-12-31". */
@@ -36,4 +56,6 @@ export type Booking = {
   session: { id: string; date: string; type: SessionType; start: string; end: string }
   doctor: { id: string; name: string; specialization: Specialization }
   clinic: { id: string; name: string }
+  /** null until the patient details are saved. The problem is left out: only the clinic sees it. */
+  patient: { name: string; age: number; phone: string } | null
 }

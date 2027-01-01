@@ -7,6 +7,8 @@ export type ApiErrorCode =
   | "SEAT_FULL"
   | "SESSION_CLOSED"
   | "UPI_NOT_READY"
+  | "HOLD_EXPIRED"
+  | "EXTEND_LIMIT"
   | "SERVICE_UNAVAILABLE"
   | "INTERNAL"
 

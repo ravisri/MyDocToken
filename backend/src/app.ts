@@ -6,6 +6,7 @@ import { errorHandler, notFound } from "./middleware/errors.js"
 import { authRoutes } from "./modules/auth/auth.routes.js"
 import { bookingRoutes } from "./modules/bookings/bookings.routes.js"
 import { doctorRoutes } from "./modules/doctors/doctors.routes.js"
+import { familyRoutes } from "./modules/family/family.routes.js"
 import { healthRoutes } from "./modules/health/health.routes.js"
 
 export const app = express()
@@ -31,6 +32,7 @@ app.use("/api/v1", healthRoutes)
 app.use("/api/v1", authRoutes)
 app.use("/api/v1", doctorRoutes)
 app.use("/api/v1", bookingRoutes)
+app.use("/api/v1", familyRoutes)
 
 // Keep these two last: Express runs them only when nothing above answered.
 app.use(notFound)

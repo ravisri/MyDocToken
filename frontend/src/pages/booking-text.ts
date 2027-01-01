@@ -28,6 +28,9 @@ const en = {
   nextToken: "Next token",
   about: (time: string) => `About ${time}`,
   estimateNote: "An estimate. The live queue shows changes.",
+  /** P5 and P9: for a token the patient already has. */
+  estimateFor: (day: string, session: string) =>
+    `${day}, ${session}. The time is an estimate.`,
 
   yourBooking: "Your booking",
   date: "Date",
@@ -79,6 +82,7 @@ const te: BookingText = {
   nextToken: "తర్వాతి టోకెన్",
   about: (time) => `సుమారు ${time}`,
   estimateNote: "ఇది అంచనా మాత్రమే. మార్పులు లైవ్ క్యూలో కనిపిస్తాయి.",
+  estimateFor: (day, session) => `${day}, ${session}. ఇది అంచనా సమయం.`,
 
   yourBooking: "మీ బుకింగ్",
   date: "తేదీ",

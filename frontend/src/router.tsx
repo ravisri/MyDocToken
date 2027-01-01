@@ -5,12 +5,13 @@ import {
 } from "react-router-dom"
 
 import { RequireSignIn } from "@/components/app/RequireSignIn"
+import { BookingConfirmedPage } from "@/pages/BookingConfirmedPage"
 import { BookingPage } from "@/pages/BookingPage"
 import { DoctorProfilePage } from "@/pages/DoctorProfilePage"
 import { DoctorsPage } from "@/pages/DoctorsPage"
 import { HomePage } from "@/pages/HomePage"
 import { NotFoundPage } from "@/pages/NotFoundPage"
-import { SeatHeldPage } from "@/pages/SeatHeldPage"
+import { PatientDetailsPage } from "@/pages/PatientDetailsPage"
 import { SignInPage } from "@/pages/SignInPage"
 
 export const router = createBrowserRouter([
@@ -34,7 +35,11 @@ export const router = createBrowserRouter([
           { path: "/doctors", element: <DoctorsPage /> },
           { path: "/doctors/:doctorId", element: <DoctorProfilePage /> },
           { path: "/doctors/:doctorId/book", element: <BookingPage /> },
-          { path: "/bookings/:bookingId/details", element: <SeatHeldPage /> },
+          {
+            path: "/bookings/:bookingId/details",
+            element: <PatientDetailsPage />,
+          },
+          { path: "/bookings/:bookingId", element: <BookingConfirmedPage /> },
         ],
       },
 

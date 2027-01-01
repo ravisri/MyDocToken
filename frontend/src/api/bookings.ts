@@ -1,7 +1,17 @@
-import type { Booking, CreateBookingRequest } from "@shared/bookings"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import type {
+  Booking,
+  CreateBookingRequest,
+  SavePatientRequest,
+} from "@shared/bookings"
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query"
 
-import { apiGet, apiPost } from "@/lib/api-client"
+import { familyKey } from "@/api/family"
+import { apiGet, apiPost, apiPut } from "@/lib/api-client"
 
 const bookingKey = (bookingId: string) => ["booking", bookingId]
 
@@ -33,4 +43,45 @@ export function useBooking(bookingId: string) {
     queryFn: ({ signal }) =>
       apiGet<Booking>(`/bookings/${encodeURIComponent(bookingId)}`, { signal }),
   })
+}
+
+/** Saves who is coming and confirms the booking. */
+export function useSavePatient({ id, doctor }: Booking) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (request: SavePatientRequest) =>
+      apiPut<Booking>(`/bookings/${id}/patient`, request),
+    networkMode: "always",
+    onSuccess: async (booking) => {
+      await saveBooking(queryClient, booking)
+      void queryClient.invalidateQueries({ queryKey: familyKey })
+      void queryClient.invalidateQueries({
+        queryKey: ["doctor", doctor.id, "availability"],
+      })
+    },
+    // Only the answer may be lost: then the booking is confirmed after all.
+    onError: () =>
+      void queryClient.invalidateQueries({ queryKey: bookingKey(id) }),
+  })
+}
+
+/** "I need more time": the 10 minutes start again. Works once per hold. */
+export function useExtendHold({ id }: Booking) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: () => apiPost<Booking>(`/bookings/${id}/extend`),
+    networkMode: "always",
+    onSuccess: (booking) => saveBooking(queryClient, booking),
+    onError: () =>
+      void queryClient.invalidateQueries({ queryKey: bookingKey(id) }),
+  })
+}
+
+async function saveBooking(queryClient: QueryClient, booking: Booking) {
+  const queryKey = bookingKey(booking.id)
+  // Stop an older answer from arriving late and replacing this one.
+  await queryClient.cancelQueries({ queryKey })
+  queryClient.setQueryData(queryKey, booking)
 }

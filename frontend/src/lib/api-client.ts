@@ -88,8 +88,17 @@ export function apiGet<T>(
 
 /** T is the response type from shared/. The body, if any, is sent as JSON. */
 export function apiPost<T>(path: string, body?: object): Promise<T> {
+  return send<T>("POST", path, body)
+}
+
+/** Like apiPost, for replacing something that exists. */
+export function apiPut<T>(path: string, body: object): Promise<T> {
+  return send<T>("PUT", path, body)
+}
+
+function send<T>(method: string, path: string, body?: object): Promise<T> {
   return request<T>(buildUrl(path), {
-    method: "POST",
+    method,
     ...(body && {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),

@@ -128,6 +128,46 @@ export const feedback = pgTable(
   ]
 )
 
+// Keep the same as Relation in shared/family.ts.
+export const relationEnum = pgEnum("relation", [
+  "SELF",
+  "MOTHER",
+  "FATHER",
+  "WIFE",
+  "HUSBAND",
+  "SON",
+  "DAUGHTER",
+  "OTHER",
+])
+
+/** The people a user books for, themselves included. Saved with their first booking. */
+export const familyMembers = pgTable(
+  "family_members",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    // Empty when the user did not say.
+    relation: relationEnum("relation"),
+    name: text("name").notNull(),
+    // As given at the latest booking. The patient checks it each time.
+    age: integer("age").notNull(),
+    // 10 digits, without +91
+    phone: text("phone").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("family_members_user_id_idx").on(table.userId),
+    uniqueIndex("family_members_one_self_per_user_key")
+      .on(table.userId)
+      .where(sql`${table.relation} = 'SELF'`),
+  ]
+)
+
+// Keep the same as Problem in shared/bookings.ts.
+export const problemEnum = pgEnum("problem", ["FEVER", "COUGH_COLD", "PAIN", "FOLLOW_UP"])
+
 // Keep the same as BookingStatus in shared/bookings.ts.
 export const bookingStatusEnum = pgEnum("booking_status", [
   "HELD",
@@ -162,6 +202,18 @@ export const bookings = pgTable(
     estimatedAt: timestamp("estimated_at", { withTimezone: true }).notNull(),
     // After this moment a HELD booking takes no seat, even if its status is still HELD.
     holdExpiresAt: timestamp("hold_expires_at", { withTimezone: true }),
+    // When the patient asked for more time. Allowed once.
+    holdExtendedAt: timestamp("hold_extended_at", { withTimezone: true }),
+    familyMemberId: uuid("family_member_id").references(() => familyMembers.id, {
+      onDelete: "set null",
+    }),
+    // Copied from the family member, so a later change does not affect this booking.
+    patientName: text("patient_name"),
+    patientAge: integer("patient_age"),
+    patientPhone: text("patient_phone"),
+    // Health details: only the clinic may see these two.
+    problems: problemEnum("problems").array().notNull().default([]),
+    note: text("note"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
@@ -181,3 +233,4 @@ export const bookings = pgTable(
 
 export type User = typeof users.$inferSelect
 export type Session = typeof sessions.$inferSelect
+export type BookingRow = typeof bookings.$inferSelect

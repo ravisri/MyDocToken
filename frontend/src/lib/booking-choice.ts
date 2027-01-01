@@ -1,3 +1,4 @@
+import type { Booking } from "@shared/bookings"
 import type {
   DayAvailability,
   SessionAvailability,
@@ -31,4 +32,10 @@ export function pickSession(
 ): SessionAvailability | undefined {
   const open = sessions.filter(({ status }) => status === "OPEN")
   return open.find(({ type }) => type === preferred) ?? open[0]
+}
+
+/** P4 with the day and session of this booking chosen. */
+export function toSessionPath({ doctor, session }: Booking): string {
+  const params = toBookingParams({ date: session.date, type: session.type })
+  return `/doctors/${doctor.id}/book?${params.toString()}`
 }

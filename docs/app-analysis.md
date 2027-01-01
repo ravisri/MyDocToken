@@ -176,11 +176,16 @@ The 8 specializations are fixed values in `shared/doctors.ts`, so they need no e
 // 201, and the same shape from GET /bookings/:id
 { "id": "b1", "ref": "MDT-2231", "status": "HELD", "token": 22,
   "estimatedAt": "...", "holdExpiresAt": "...", "serverNow": "...",
+  "canExtend": true, // "I need more time" works once per hold
   "fee": 300, "paymentMode": "CLINIC", "patient": null, "doctor": {}, "clinic": {} }
 
-// PUT /bookings/:id/patient
-{ "familyMemberId": "f1", "name": "Anitha Reddy", "age": 34, "phone": "9876543210",
-  "problems": ["FEVER"], "note": "" }
+// GET /me/family   the user comes first; "id", "age" and "phone" are null before their first booking
+{ "members": [ { "id": "f1", "relation": "SELF", "name": "Anitha Reddy", "age": 34, "phone": "9876543210" } ] }
+
+// PUT /bookings/:id/patient   answers with the booking
+// A new person has no "familyMemberId"; "relation" can be null. The user is always "relation": "SELF".
+{ "familyMemberId": null, "relation": "SELF", "name": "Anitha Reddy", "age": 34, "phone": "9876543210",
+  "problems": ["FEVER"], "note": "" } // FEVER, COUGH_COLD, PAIN, FOLLOW_UP
 ```
 
 Error codes: `SEAT_FULL` 409, `SESSION_CLOSED` 409, `UPI_NOT_READY` 409 (until Batch 2), `HOLD_EXPIRED` 410, `EXTEND_LIMIT` 409, `UNAUTHENTICATED` 401, `FORBIDDEN` 403, `VALIDATION` 422.

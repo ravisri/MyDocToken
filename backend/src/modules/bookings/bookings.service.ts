@@ -1,12 +1,22 @@
 import { and, eq } from "drizzle-orm"
-import type { Booking } from "../../../../shared/bookings.js"
+import type { Booking, SavePatientRequest } from "../../../../shared/bookings.js"
 import { db } from "../../db/client.js"
-import { bookings, clinics, doctors, sessions, users } from "../../db/schema.js"
+import {
+  bookings,
+  clinics,
+  doctors,
+  sessions,
+  users,
+  type BookingRow,
+} from "../../db/schema.js"
 import { AppError } from "../../lib/app-error.js"
 import { getIndiaNow } from "../../lib/india-time.js"
+import { saveFamilyMember } from "../family/family.service.js"
 import { countSeats, estimateNextVisit, getSessionStatus } from "./seats.js"
 
 const HOLD_MS = 10 * 60_000
+
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
 /**
  * Holds the next token of a session for 10 minutes and returns the booking's ID.
@@ -71,6 +81,72 @@ export async function createBooking(userId: string, sessionId: string): Promise<
   })
 }
 
+/** "I need more time": 10 minutes from now, once per hold. */
+export async function extendHold(userId: string, bookingId: string): Promise<void> {
+  await db.transaction(async (tx) => {
+    const { booking } = await lockLiveHold(tx, userId, bookingId)
+    if (booking.holdExtendedAt) {
+      throw new AppError(409, "EXTEND_LIMIT", "More time was already given")
+    }
+    const now = Date.now()
+    await tx
+      .update(bookings)
+      .set({ holdExpiresAt: new Date(now + HOLD_MS), holdExtendedAt: new Date(now) })
+      .where(eq(bookings.id, bookingId))
+  })
+}
+
+/** Saves who is coming and confirms the booking. For clinics that take the fee at the desk. */
+export async function savePatient(
+  userId: string,
+  bookingId: string,
+  request: SavePatientRequest
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    const { paymentMode } = await lockLiveHold(tx, userId, bookingId)
+    // Batch 2 adds payment by UPI. Without this check, the seat would be given without payment.
+    if (paymentMode === "UPI") {
+      throw new AppError(409, "UPI_NOT_READY", "This clinic cannot be booked online yet")
+    }
+    const familyMemberId = await saveFamilyMember(tx, userId, request)
+    await tx
+      .update(bookings)
+      .set({
+        status: "CONFIRMED",
+        familyMemberId,
+        patientName: request.name,
+        patientAge: request.age,
+        patientPhone: request.phone,
+        problems: request.problems,
+        note: request.note || null,
+      })
+      .where(eq(bookings.id, bookingId))
+  })
+}
+
+/**
+ * Finds a hold that still has time left, and keeps it unchanged until the transaction ends.
+ * Locks the user first and the session second, like createBooking(). The session too: otherwise
+ * a hold that ends at this moment could be confirmed while its seat is given to someone else.
+ */
+async function lockLiveHold(tx: Transaction, userId: string, bookingId: string) {
+  await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("update")
+  const [row] = await tx
+    .select({ booking: bookings, paymentMode: clinics.paymentMode })
+    .from(bookings)
+    .innerJoin(sessions, eq(sessions.id, bookings.sessionId))
+    .innerJoin(doctors, eq(doctors.id, sessions.doctorId))
+    .innerJoin(clinics, eq(clinics.id, doctors.clinicId))
+    .where(eq(bookings.id, bookingId))
+    .for("update", { of: sessions })
+  if (!row) throw new AppError(404, "NOT_FOUND", "This booking does not exist")
+  checkOwner(row.booking, userId)
+  if (row.booking.status !== "HELD" || isExpired(row.booking)) {
+    throw new AppError(410, "HOLD_EXPIRED", "This seat is no longer held")
+  }
+  return row
+}
+
 /** Only the patient who booked can see it. */
 export async function getBooking(userId: string, bookingId: string): Promise<Booking> {
   const [row] = await db
@@ -82,9 +158,7 @@ export async function getBooking(userId: string, bookingId: string): Promise<Boo
     .where(eq(bookings.id, bookingId))
   if (!row) throw new AppError(404, "NOT_FOUND", "This booking does not exist")
   const { booking, session, doctor, clinic } = row
-  if (booking.userId !== userId) {
-    throw new AppError(403, "FORBIDDEN", "This booking belongs to someone else")
-  }
+  checkOwner(booking, userId)
 
   return {
     id: booking.id,
@@ -93,6 +167,7 @@ export async function getBooking(userId: string, bookingId: string): Promise<Boo
     token: booking.tokenNumber,
     estimatedAt: booking.estimatedAt.toISOString(),
     holdExpiresAt: booking.holdExpiresAt?.toISOString() ?? null,
+    canExtend: booking.status === "HELD" && !booking.holdExtendedAt,
     serverNow: new Date().toISOString(),
     serverDate: getIndiaNow().date,
     fee: booking.fee,
@@ -106,6 +181,18 @@ export async function getBooking(userId: string, bookingId: string): Promise<Boo
     },
     doctor: { id: doctor.id, name: doctor.name, specialization: doctor.specialization },
     clinic: { id: clinic.id, name: clinic.name },
+    patient: getPatient(booking),
+  }
+}
+
+function getPatient({ patientName, patientAge, patientPhone }: BookingRow): Booking["patient"] {
+  if (patientName === null || patientAge === null || patientPhone === null) return null
+  return { name: patientName, age: patientAge, phone: patientPhone }
+}
+
+function checkOwner(booking: BookingRow, userId: string): void {
+  if (booking.userId !== userId) {
+    throw new AppError(403, "FORBIDDEN", "This booking belongs to someone else")
   }
 }
 
