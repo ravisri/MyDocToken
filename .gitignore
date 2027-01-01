@@ -1,0 +1,7 @@
+node_modules/
+dist/
+
+# Secrets stay on your computer. Only the examples are shared.
+.env
+.env.*
+!.env.example

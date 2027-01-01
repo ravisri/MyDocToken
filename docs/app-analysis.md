@@ -1,0 +1,247 @@
+# MyDocToken: flow, routes and API analysis
+
+## Context
+
+The design has 44 pages (16 patient, 6 reception, 3 doctor, 9 owner, 6 admin, 4 shared), each for phone and desktop. The repo is a bare starter: `frontend/` is Vite + React 19 + Tailwind 4 + shadcn with one `Button`, and `backend/src/index.ts` prints "Hello".
+
+This document covers the application flow, routing and API. Nothing described here is built yet. First build target: **Batch 1, book a token**.
+
+Design: https://claude.ai/code/artifact/e27d3b0a-8857-425f-9196-789e3c662a92
+
+Routes, API paths and status names below are proposals. The behaviour comes from the mockups.
+
+---
+
+## 1. Application flow
+
+```
+Patient   P1 Home > P2 Doctors > P3 Profile > S1 Sign in > P4 Date/session
+          > [seat held 10 min] > P5 Patient details
+              |- pay at clinic -------------------------> P9 Token
+              '- UPI: P6 Pay > P7 Proof > P8 Status ----> P9 Token
+                                  ^          |
+                                  '- rejected (1 retry)
+          P9 > P10 Live queue > visit > P14 Feedback
+          P11 My bookings > P12 Move (free) or Cancel > P13 Refund
+
+Reception R3 approves/rejects UPI proof | R1 check-in, R2 walk-in, R4 booking
+          R5 sends refunds | R6 closes a session, patients pick new date or refund
+Doctor    D1 Next / Skip / Emergency / Complete > D2 Visit record | D3 Feedback
+Owner     O1 > O2 > O3 (verification) > O4 home, O5-O9 manage
+Admin     A2/A3 verify clinics | A4 approve UPI changes | A5/A6 complaints
+```
+
+### Status models (settle these before coding)
+
+**Booking:**
+
+| From | Event | To |
+|---|---|---|
+| (new) | Continue on P4 | `HELD` (token number assigned, 10 min) |
+| `HELD` | P5 submitted, clinic takes cash | `CONFIRMED` |
+| `HELD` | P7 proof sent (UPI) | `PAYMENT_PENDING` (timer stops) |
+| `HELD` | 10 min pass | `EXPIRED` |
+| `PAYMENT_PENDING` | R3 approve | `CONFIRMED` |
+| `PAYMENT_PENDING` | R3 reject, 1st time | `PAYMENT_REJECTED` (seat kept, one retry) |
+| `PAYMENT_PENDING` | R3 reject, 2nd time | `RELEASED` |
+| `EXPIRED` | "I have already paid" proof | `PAYMENT_PENDING` if a seat is free, else refund |
+| `CONFIRMED` | cancel / doctor completes | `CANCELLED` / `COMPLETED` |
+
+**Queue (confirmed bookings only):** `NOT_ARRIVED` > `CHECKED_IN` > `WITH_DOCTOR` > `DONE`; side paths `SKIPPED` > `RETURNED` (called after 2 more) and `NO_SHOW`.
+
+**Refund:** `UPI_NEEDED` > `REQUESTED` > `SENT` > `CONFIRMED` or `DISPUTED`.
+**Clinic:** `DRAFT` > `UNDER_VERIFICATION` > `VERIFIED`; also `BLOCKED`, or back to `DRAFT` with a reason.
+**Doctor:** `BEING_CHECKED` > `ACTIVE` <> `PAUSED`.
+
+### Business rules the server must enforce
+
+- Seats left = total - confirmed - pending - held. Walk-ins use the same limit.
+- Full refund if cancelled at least 4 hours before the session; later, the clinic decides.
+- Refund due within 3 working days (the mockups skip Sunday).
+- Moving a booking costs nothing. The fee is copied onto the booking, so later fee changes do not affect it.
+- Alert the patient at 3 people ahead. Remind reception about a payment after 30 minutes.
+- A clinic UPI ID change needs admin approval; patients pay the old ID until then.
+- Feedback: once per completed visit. Doctors can reply or report, never delete.
+- Receptionists cannot see visit notes or reports, or change fee, timings or UPI ID.
+
+---
+
+## 2. Routes
+
+Once a seat is held, the booking has an ID. Every later step uses that ID, so refresh, back and sharing all work.
+
+**Guards:** Public, User (signed in), Role (staff of the active clinic), Admin.
+
+### Batch 1
+
+| Page | Route | Guard | Goes to |
+|---|---|---|---|
+| P1 | `/` | Public | P2, P3, O1 |
+| P2 | `/doctors?area=&lat=&lng=&spec=&today=1&sort=nearest` | Public | P3 |
+| P3 | `/doctors/:doctorId` | Public | P4, through S1 if signed out |
+| S1 | `/sign-in?next=` | Guest | `next`, or S2 if several roles |
+| P4 | `/doctors/:doctorId/book?date=&session=` | User | creates hold > P5 |
+| P5 | `/bookings/:bookingId/details` | User, owner | P9 (clinic) or P6 (UPI) |
+| P9 | `/bookings/:bookingId` | User, owner | P10, P12 |
+
+- Keep P2 filters in the URL so Back from P3 restores the list.
+- `next` must accept only internal paths starting with a single `/`; otherwise it is an open redirect.
+- Booking pages load the booking, then redirect by status. Example: opening `/details` on a `CONFIRMED` booking goes to P9.
+
+### Later batches
+
+| Page | Route | Batch |
+|---|---|---|
+| P6 / P7 / P8 | `/bookings/:bookingId/pay`, `/proof`, `/payment` | 2 |
+| P10 | `/bookings/:bookingId/queue` | 3 |
+| P11 | `/bookings?tab=upcoming&person=` | 5 |
+| P12 / P13 | `/bookings/:bookingId/change`, `/refund` | 5 |
+| P14 | `/bookings/:bookingId/feedback` | 6 |
+| P15 / P16 | `/profile`, `/help` | 7 |
+| S2 | `/choose-role` | 4 |
+| S4 | `/privacy`, `/terms` (two tabs, one page) | 5 |
+| S3 | Not a route: offline state, router error boundary, and `*` for not found | 5 |
+| R1 / R2 | `/reception/queue`, `/reception/walk-in` | 3 |
+| R3 | `/reception/payments` | 2 |
+| R4 | `/reception/bookings/:bookingId` | 3 |
+| R5 / R6 | `/reception/refunds`, `/reception/unavailable` | 5 |
+| D1 / D2 | `/doctor/queue`, `/doctor/visits/:bookingId` | 3 |
+| D3 | `/doctor/feedback` | 6 |
+| O1 / O2 / O3 | `/clinic/new`, `/clinic/setup`, `/clinic/status` | 4 |
+| O7 | `/clinic/staff` | 4 |
+| O4 / O5 / O6 | `/clinic`, `/clinic/doctors`, `/clinic/doctors/:doctorId` | 6 |
+| O8 / O9 | `/clinic/payments`, `/clinic/reports` | 6 |
+| A2 / A3 | `/admin/clinics`, `/admin/clinics/:clinicId` | 4 |
+| A1 / A4 | `/admin`, `/admin/upi-changes` | 7 |
+| A5 / A6 | `/admin/complaints`, `/admin/complaints/:complaintId` | 7 |
+
+### Layouts
+
+| Layout | Used by | Shape |
+|---|---|---|
+| `PatientLayout` | P, S, O1-O3 | Desktop header and footer; phone bottom nav (Home, Bookings, Profile) |
+| `BookingFlowLayout` | P4-P7 | Patient layout plus booking summary, hold timer and sticky action bar |
+| `StaffLayout` | R, D, O4-O9, A | Desktop side menu, phone menu sheet; menu items passed in per role |
+
+---
+
+## 3. API
+
+Base `/api/v1`, JSON. Money as integer rupees, times as ISO 8601, all date logic in `Asia/Kolkata`.
+Error shape: `{ "error": { "code": "SEAT_FULL", "message": "...", "fields": {} } }`
+
+### Batch 1, in detail
+
+| Method and path | Page | Purpose |
+|---|---|---|
+| `GET /specializations` | P1, P2 | List for the icon grid |
+| `GET /areas?q=` | P1 | Area search; "Areas with clinics" when location is off |
+| `GET /doctors?area=&lat=&lng=&spec=&today=&sort=&page=` | P1, P2 | Cards plus counts per specialization |
+| `GET /doctors/:id` | P3 | Profile, clinic, timings, rating |
+| `GET /doctors/:id/feedback?page=` | P3 | Reviews and replies |
+| `GET /doctors/:id/availability?from=&days=8` | P3, P4 | Sessions, seats left, next token, estimate |
+| `POST /auth/google` | S1 | Verifies the Google ID token, sets an httpOnly cookie |
+| `GET /me` / `POST /auth/logout` | all | User, roles, language |
+| `GET /me/family` | P5 | People to choose from |
+| `POST /bookings` | P4 | Creates the 10-minute hold |
+| `GET /bookings/:id` | P5, P9 | Booking, token, status |
+| `POST /bookings/:id/extend` | P5 | "I need more time" |
+| `PUT /bookings/:id/patient` | P5 | Saves the patient; confirms if pay at clinic |
+| `POST /me/push-subscriptions` | P9 | "Turn on alerts"; can wait until Batch 3 |
+
+```jsonc
+// GET /doctors  item
+{ "id": "d1", "name": "Dr. Lakshmi Rao", "specialization": "general",
+  "clinic": { "id": "c1", "name": "Sri Sai Clinic" }, "distanceKm": 1.2,
+  "fee": 300, "paymentMode": "CLINIC",
+  "today": { "label": "5–8 pm", "seatsLeft": 19 }, "nextAvailable": null }
+
+// GET /doctors/:id/availability  item
+{ "date": "2026-12-31", "closed": false, "sessions": [
+  { "id": "s1", "type": "EVENING", "start": "17:00", "end": "20:00", "bookable": true,
+    "capacity": 40, "confirmed": 18, "pending": 3, "held": 0, "seatsLeft": 19,
+    "nextToken": 22, "estimatedAt": "2026-12-31T18:35:00+05:30" } ] }
+
+// POST /bookings        request: { "sessionId": "s1" }   header: Idempotency-Key
+// 201, and the same shape from GET /bookings/:id
+{ "id": "b1", "ref": "MDT-2231", "status": "HELD", "token": 22,
+  "estimatedAt": "...", "holdExpiresAt": "...", "serverNow": "...",
+  "fee": 300, "paymentMode": "CLINIC", "patient": null, "doctor": {}, "clinic": {} }
+
+// PUT /bookings/:id/patient
+{ "familyMemberId": "f1", "name": "Anitha Reddy", "age": 34, "phone": "9876543210",
+  "problems": ["FEVER"], "note": "" }
+```
+
+Error codes: `SEAT_FULL` 409, `SESSION_CLOSED` 409, `HOLD_EXPIRED` 410, `EXTEND_LIMIT` 409, `UNAUTHENTICATED` 401, `FORBIDDEN` 403, `VALIDATION` 422.
+
+**The hard part is `POST /bookings`.** Lock the session row in one database transaction, recount seats, assign the next token, insert the hold. Without the lock, two patients can get the same token. Treat a hold past `holdExpiresAt` as expired when counting; do not depend on a cleanup job. Run the countdown from `holdExpiresAt - serverNow`, not the phone clock.
+
+### Later batches
+
+Staff paths start with `/clinics/:cid`. The server checks membership and role on every call.
+
+| Batch | Endpoints |
+|---|---|
+| 2 UPI | `POST /uploads` (private files) · `POST /bookings/:id/payment-proof` · `GET /clinics/:cid/payment-proofs?status=pending` · `POST .../payment-proofs/:id/approve` · `.../reject` `{reason}` |
+| 3 Clinic day | `GET /bookings/:id/queue` · `GET /sessions/:id/stream` (live updates) · `GET /clinics/:cid/queue?sessionId=` · `POST .../bookings/:id/check-in`, `/no-show`, `/return`, `/mark-paid`, `/cancel` · `POST .../walk-ins` · `GET .../patients?phone=` · `POST .../sessions/:id/next`, `/skip`, `/complete`, `/emergency` · `GET`/`PUT .../visits/:bookingId` |
+| 4 Clinic joins | `POST /clinics` · `GET`/`PATCH /clinics/:cid` · `POST /clinics/:cid/submit` · `GET`/`POST .../staff` · `POST .../staff/:id/resend` · `DELETE .../staff/:id` · `GET /admin/clinics?status=&q=` · `GET /admin/clinics/:id` · `POST .../verify`, `/send-back`, `/block` |
+| 5 Changes | `GET /bookings?tab=&personId=` · `POST /bookings/:id/move`, `/cancel` · `GET /bookings/:id/refund` · `PUT .../refund/upi` · `POST .../refund/confirm`, `/dispute` · `GET /clinics/:cid/refunds` · `POST .../refunds/:id/sent` `{utr}` · `POST .../sessions/:id/close` `{reason}` |
+| 6 Run clinic | `GET /clinics/:cid/dashboard` · `GET`/`POST .../doctors` · `PUT .../doctors/:id/settings` · `POST .../doctors/:id/pause`, `/resume` · `PATCH .../payment-mode` · `POST`/`DELETE .../upi-change` · `GET .../reports?period=` · `GET .../reports/export` · `GET .../feedback` · `PUT .../feedback/:id/reply` · `POST .../feedback/:id/report` · `PUT /bookings/:id/feedback` |
+| 7 Support | `PATCH`/`DELETE /me` · `POST`/`PATCH`/`DELETE /me/family/:id` · `GET`/`PUT /me/alerts` · `GET`/`POST /complaints` · `POST /complaints/:id/solved` · `GET /admin/summary` · `GET /admin/upi-changes` · `POST .../approve`, `/reject` · `GET /admin/complaints` · `POST /admin/complaints/:id/decision` |
+
+### Main tables
+
+`users`, `family_members`, `clinics`, `clinic_members` (role), `doctors`, `schedules` (weekly, with per-day overrides), `sessions` (one per doctor, date and morning/evening), `bookings`, `payment_proofs`, `refunds`, `visits`, `feedback`, `complaints`, `upi_changes`, `push_subscriptions`, `booking_events` (history for R4).
+
+Walk-ins need a booking with no `user_id`. Put a unique index on `(session_id, token_number)`.
+
+---
+
+## 4. Gaps and conflicts in the mockups
+
+| # | Finding | Suggested answer |
+|---|---|---|
+| 1 | O5 shows a new doctor "Being checked", but no admin page checks doctors, only clinics | Add a doctor check to A2/A3 |
+| 2 | Reception pages show one doctor; O5 allows several | Add a doctor/session picker to R1, R2, R6 |
+| 3 | R4 says cancelled token 15 "is free for another patient", but new tokens are issued in order | Free the seat, never reuse the number |
+| 4 | "I need more time" has no limit, so a seat can be held forever | Allow one extension |
+| 5 | After a rejection the seat is kept, with no time limit for the retry | 30 minutes, or session start if sooner |
+| 6 | Undo on approve, reject and cancel, but the patient is told at once | Delay those alerts about 10 seconds |
+| 7 | P5 says "Step 2 of 2", P6 says "Step 3 of 4" | Count steps from the clinic's payment mode |
+| 8 | P3 shows "3 payment pending" for a pay-at-clinic doctor | Hide that line for those clinics |
+| 9 | No mockup for: clinic public page, doctor's Visit records list, R4 edit and move | Design before Batches 3 and 4 |
+| 10 | S2 offers Doctor, Owner and Patient, not Receptionist | Add it |
+
+Batch 1 is affected by #3, #4, #7 and #8.
+
+---
+
+## 5. Build order for Batch 1
+
+**Frontend**
+1. Theme: put the design tokens (`project/ds/mydoctoken/tokens.json`) into `frontend/src/index.css`, keeping the shadcn names and adding `turn`, `feather`, `dusk`, `success`, `warning`, `info` and the `-soft` colours. Radius 14px. Replace Inter with Geist and Noto Sans Telugu.
+2. 48px and 64px buttons: use `frontend/src/components/app/AppButton.tsx`, which wraps the shadcn button. Never edit `components/ui/`.
+3. `frontend/src/components/theme-provider.tsx`: remove the "d" shortcut that switches to dark mode.
+4. Install `react-router`; add the route table, layouts and a not-found page.
+5. Build P1 > P2 > P3 > S1 > P4 > P5 > P9 with typed sample data in the response shapes above. Use one responsive page per route, not separate phone and desktop pages.
+
+**Backend**
+1. Choose the stack. I suggest Express and PostgreSQL, because token numbers need row locks.
+2. Tables and seed data from the mockups, then the public doctor endpoints.
+3. Google sign-in and `/me`.
+4. `POST /bookings`, then extend, patient and read.
+5. Replace the sample data with real calls, one page at a time.
+
+Batch 1 can book only pay-at-clinic doctors. For UPI doctors, disable "Book a token" until Batch 2.
+
+---
+
+## Verification
+
+Checks for the Batch 1 build:
+- Signed out, go P1 to P9; sign-in returns you to P4 for the same doctor.
+- Send 50 parallel `POST /bookings` for a session with 10 seats: exactly 10 succeed, with 10 different tokens.
+- Let a hold expire: the seat returns and P5 shows the expired message.
+- Refresh on P5 and P9; open another user's booking ID and get 403.
+- Check 320px, 360px and 1440px widths, keyboard focus, and `npm run typecheck`, `lint` and `build`.

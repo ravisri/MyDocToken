@@ -1,0 +1,368 @@
+/* MyDocToken theme for shadcn/ui + Tailwind CSS v4.
+   Put the three fonts in /public/fonts. To re-skin, edit only the colour blocks. */
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *, [data-theme="dark"] *));
+
+@font-face { font-family: "Geist"; src: url("/fonts/Geist-Latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+20-7E, U+A0-FF, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2212; }
+@font-face { font-family: "Geist"; src: url("/fonts/Geist-LatinExt.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+20B9; }
+@font-face { font-family: "Noto Sans Telugu"; src: url("/fonts/NotoSansTelugu.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+C00-C7F, U+200C-200D, U+25CC; }
+
+/* 1. VALUES: change the look here */
+:root, [data-theme="light"] {
+  --background: #f1f8f9;
+  --foreground: #14193a;
+  --card: #ffffff;
+  --card-foreground: var(--foreground);
+  --popover: #ffffff;
+  --popover-foreground: var(--foreground);
+  --primary: #1d3a8f;
+  --primary-foreground: #ffffff;
+  --secondary: #cdeef1;
+  --secondary-foreground: #12305f;
+  --muted: #e6eff2;
+  --muted-foreground: #4a566e;
+  --accent: #dff3f5;
+  --accent-foreground: var(--foreground);
+  --destructive: #b3203a;
+  --destructive-foreground: #ffffff;
+  --border: #c9d6dc;
+  --input: #6f7d93;
+  --ring: #1d3a8f;
+  --turn: #ffc629;
+  --turn-foreground: #14193a;
+  --turn-soft: #fff0bf;
+  --turn-soft-foreground: #4d3800;
+  --feather: #4cc3cf;
+  --feather-foreground: #14193a;
+  --dusk: #dfb3bb;
+  --dusk-foreground: #3d1420;
+  --success: #00695f;
+  --success-foreground: #ffffff;
+  --success-soft: #d0efe8;
+  --success-soft-foreground: #004d45;
+  --warning: #a34700;
+  --warning-foreground: #ffffff;
+  --warning-soft: #ffe3cc;
+  --warning-soft-foreground: #713000;
+  --info: #1b5c8a;
+  --info-foreground: #ffffff;
+  --info-soft: #d9eafa;
+  --info-soft-foreground: #15446b;
+  --destructive-soft: #fbdde2;
+  --destructive-soft-foreground: #8a1230;
+  --sidebar: #15275f;
+  --sidebar-foreground: #e6eefb;
+  --sidebar-primary: #ffffff;
+  --sidebar-primary-foreground: #15275f;
+  --sidebar-accent: #24397d;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #33488a;
+  --sidebar-ring: #ffc629;
+  --chart-1: #1d3a8f;
+  --chart-2: #17848f;
+  --chart-3: #a34700;
+  --chart-4: #a2506b;
+  --chart-5: #5b6b85;
+  --shadow-float: 0 8px 24px -6px #14193a40;
+}
+
+:root {
+  --radius: 14px;
+  --radius-notch: 10px;
+  --control: 48px;
+  --control-lg: 64px;
+  --control-desk: 40px;
+  --font-sans: "Geist", "Noto Sans Telugu", system-ui, sans-serif;
+}
+
+.dark, [data-theme="dark"] {
+  color-scheme: dark;
+  --background: #0d1230;
+  --foreground: #edf2fa;
+  --card: #171d42;
+  --card-foreground: var(--foreground);
+  --popover: #1f2650;
+  --popover-foreground: var(--foreground);
+  --primary: #74d4dc;
+  --primary-foreground: #0d1230;
+  --secondary: #27305f;
+  --secondary-foreground: #e3ecfb;
+  --muted: #1f2650;
+  --muted-foreground: #b2bcd8;
+  --accent: #242c5a;
+  --accent-foreground: var(--foreground);
+  --destructive: #ff9aa5;
+  --destructive-foreground: #2b0710;
+  --border: #333c6b;
+  --input: #7a87b8;
+  --ring: #ffd15c;
+  --turn: #ffc629;
+  --turn-foreground: #14193a;
+  --turn-soft: #4a3c0c;
+  --turn-soft-foreground: #ffe08a;
+  --feather: #2f9aa8;
+  --feather-foreground: #0a0e26;
+  --dusk: #7d4a59;
+  --dusk-foreground: #ffffff;
+  --success: #5fd3bd;
+  --success-foreground: #06211d;
+  --success-soft: #123f42;
+  --success-soft-foreground: #9debd9;
+  --warning: #ffb47a;
+  --warning-foreground: #2e1300;
+  --warning-soft: #4b2b18;
+  --warning-soft-foreground: #ffd0a8;
+  --info: #93c9f5;
+  --info-foreground: #07192b;
+  --info-soft: #1c3a63;
+  --info-soft-foreground: #c5e1fb;
+  --destructive-soft: #52203a;
+  --destructive-soft-foreground: #ffc2ca;
+  --sidebar: #1e2f7a;
+  --sidebar-foreground: #dbe4f6;
+  --sidebar-primary: #74d4dc;
+  --sidebar-primary-foreground: #0d1230;
+  --sidebar-accent: #2c3f92;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #3a4da3;
+  --sidebar-ring: #ffd15c;
+  --chart-1: #8fa8f5;
+  --chart-2: #4cc3cf;
+  --chart-3: #ffb47a;
+  --chart-4: #dfa3b1;
+  --chart-5: #a5b1cc;
+  --shadow-float: 0 8px 24px -6px #000000b3;
+}
+
+[data-theme="sunlight"] {
+  --background: #ffffff;
+  --foreground: #000000;
+  --card: #ffffff;
+  --card-foreground: var(--foreground);
+  --popover: #ffffff;
+  --popover-foreground: var(--foreground);
+  --primary: #0a1f66;
+  --primary-foreground: #ffffff;
+  --secondary: #dde4f8;
+  --secondary-foreground: #0a1f66;
+  --muted: #f0f0f0;
+  --muted-foreground: #333a4d;
+  --accent: #e8ecfa;
+  --accent-foreground: var(--foreground);
+  --destructive: #8a0f26;
+  --destructive-foreground: #ffffff;
+  --border: #5a6170;
+  --input: #3a4152;
+  --ring: #000000;
+  --turn: #ffd400;
+  --turn-foreground: #000000;
+  --turn-soft: #fff6c2;
+  --turn-soft-foreground: #000000;
+  --feather: #7fdde6;
+  --feather-foreground: #000000;
+  --dusk: #f0ccd3;
+  --dusk-foreground: #000000;
+  --success: #004d45;
+  --success-foreground: #ffffff;
+  --success-soft: #e2f7f2;
+  --success-soft-foreground: #003832;
+  --warning: #6e2f00;
+  --warning-foreground: #ffffff;
+  --warning-soft: #fff0e3;
+  --warning-soft-foreground: #542300;
+  --info: #0b3f66;
+  --info-foreground: #ffffff;
+  --info-soft: #e9f3fd;
+  --info-soft-foreground: #062d4a;
+  --destructive-soft: #ffedf0;
+  --destructive-soft-foreground: #6b0a1c;
+  --sidebar: #0a1f66;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #ffffff;
+  --sidebar-primary-foreground: #0a1f66;
+  --sidebar-accent: #24397d;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #8b97c4;
+  --sidebar-ring: #ffd400;
+  --chart-1: #0a1f66;
+  --chart-2: #0b5f68;
+  --chart-3: #6e2f00;
+  --chart-4: #7a2f49;
+  --chart-5: #3a4152;
+  --shadow-float: 0 0 0 2px #000000;
+}
+
+[data-theme="mamidi"] {
+  --background: #f7f8ef;
+  --foreground: #14261c;
+  --card: #ffffff;
+  --card-foreground: var(--foreground);
+  --popover: #ffffff;
+  --popover-foreground: var(--foreground);
+  --primary: #17553b;
+  --primary-foreground: #ffffff;
+  --secondary: #dcebd2;
+  --secondary-foreground: #123f2c;
+  --muted: #ebeee0;
+  --muted-foreground: #4b5a4c;
+  --accent: #e8f0dd;
+  --accent-foreground: var(--foreground);
+  --destructive: #a8242f;
+  --destructive-foreground: #ffffff;
+  --border: #d3d9c4;
+  --input: #6f7d69;
+  --ring: #17553b;
+  --turn: #ffb22e;
+  --turn-foreground: #14261c;
+  --turn-soft: #ffecc6;
+  --turn-soft-foreground: #4d3300;
+  --feather: #8fbf6a;
+  --feather-foreground: #14261c;
+  --dusk: #f0b9a0;
+  --dusk-foreground: #42180a;
+  --success: #0b6a60;
+  --success-foreground: #ffffff;
+  --success-soft: #d3efe9;
+  --success-soft-foreground: #004d45;
+  --warning: #9c4400;
+  --warning-foreground: #ffffff;
+  --warning-soft: #ffe0c4;
+  --warning-soft-foreground: #6b2e00;
+  --info: #22586f;
+  --info-foreground: #ffffff;
+  --info-soft: #d9ebf2;
+  --info-soft-foreground: #174557;
+  --destructive-soft: #fbdedc;
+  --destructive-soft-foreground: #841a24;
+  --sidebar: #123f2c;
+  --sidebar-foreground: #eaf3e4;
+  --sidebar-primary: #ffffff;
+  --sidebar-primary-foreground: #123f2c;
+  --sidebar-accent: #1f5a41;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #2f6a50;
+  --sidebar-ring: #ffb22e;
+  --chart-1: #17553b;
+  --chart-2: #4d8a2f;
+  --chart-3: #a35a00;
+  --chart-4: #a8502f;
+  --chart-5: #5f6d5c;
+  --shadow-float: 0 8px 24px -6px #14261c40;
+}
+
+/* 2. WIRING: gives Tailwind the class names; leave as is */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-turn: var(--turn);
+  --color-turn-foreground: var(--turn-foreground);
+  --color-turn-soft: var(--turn-soft);
+  --color-turn-soft-foreground: var(--turn-soft-foreground);
+  --color-feather: var(--feather);
+  --color-feather-foreground: var(--feather-foreground);
+  --color-dusk: var(--dusk);
+  --color-dusk-foreground: var(--dusk-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-soft: var(--success-soft);
+  --color-success-soft-foreground: var(--success-soft-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-soft-foreground: var(--warning-soft-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-info-soft: var(--info-soft);
+  --color-info-soft-foreground: var(--info-soft-foreground);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-destructive-soft-foreground: var(--destructive-soft-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 6px);
+  --font-sans: var(--font-sans);
+  --font-heading: var(--font-sans);
+  --shadow-float: var(--shadow-float);
+  --spacing-control: var(--control);
+  --spacing-control-lg: var(--control-lg);
+  --spacing-control-desk: var(--control-desk);
+}
+
+/* 3. TYPE STYLES */
+@utility type-token {
+  font-size: 6rem; line-height: 0.95; font-weight: 800; letter-spacing: -0.03em;
+}
+@utility type-number {
+  font-size: 2.25rem; line-height: 1.1; font-weight: 700;
+}
+@utility type-title {
+  font-size: 1.75rem; line-height: 1.4; font-weight: 700;
+}
+@utility type-heading {
+  font-size: 1.25rem; line-height: 1.45; font-weight: 650;
+}
+@utility type-body {
+  font-size: 1.0625rem; line-height: 1.6; font-weight: 420;
+}
+@utility type-label {
+  font-size: 1rem; line-height: 1.5; font-weight: 600;
+}
+@utility type-caption {
+  font-size: 0.875rem; line-height: 1.55; font-weight: 500;
+}
+
+/* 4. BASE */
+@layer base {
+  * { border-color: var(--border); }
+  html { scroll-padding-block: 5rem 7rem; } /* focused fields never hide behind the header or action bar (2.4.11) */
+  body { background: var(--background); color: var(--foreground); font-family: var(--font-sans); font-size: 1.0625rem; line-height: 1.6; }
+  :focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+  button:not(:disabled), [role="button"] { cursor: pointer; }
+}
+
+/* Token ticket: two pieces that meet at a notched tear line */
+@utility ticket-top {
+  mask: radial-gradient(circle var(--radius-notch) at 0 100%, #0000 98%, #000) left / 51% 100% no-repeat,
+        radial-gradient(circle var(--radius-notch) at 100% 100%, #0000 98%, #000) right / 51% 100% no-repeat;
+}
+@utility ticket-bottom {
+  mask: radial-gradient(circle var(--radius-notch) at 0 0, #0000 98%, #000) left / 51% 100% no-repeat,
+        radial-gradient(circle var(--radius-notch) at 100% 0, #0000 98%, #000) right / 51% 100% no-repeat;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

@@ -1,0 +1,75 @@
+# Deployment and moving to another service
+
+Every address and limit is a setting. Moving the database, the backend or the API address needs no code change.
+
+The database must be PostgreSQL. Token numbers depend on its row locks.
+
+## Settings
+
+Locally, settings live in `.env` files (copy `.env.example`). On a host, add the same names on its settings page; those win over `.env`.
+
+| Backend | Required | Default | Purpose |
+|---|---|---|---|
+| `DATABASE_URL` | Yes | | PostgreSQL address |
+| `DATABASE_MIGRATION_URL` | No | `DATABASE_URL` | Direct (not pooled) address for migrations |
+| `DATABASE_POOL_MAX` | No | 5 | Most database connections per running server |
+| `CORS_ORIGINS` | No | empty | Sites that call the API directly, separated by commas |
+| `PORT` | No | 4000 | Most hosts set this |
+
+| Frontend | Default | Purpose |
+|---|---|---|
+| `VITE_API_BASE_URL` | `/api/v1` | API address. Fixed at build time, so rebuild after changing it |
+| `API_PROXY_TARGET` | `http://localhost:4000` | Backend used by `npm run dev` |
+
+## Backend commands
+
+Use Node 22 or later. The host needs the whole repository, because the backend also reads `shared/`.
+
+| Step | Command, from the repository root |
+|---|---|
+| Build | `cd backend && npm ci --include=dev && npm run build` |
+| Start | `cd backend && npm start` |
+| Health check path | `/api/v1/health/live` |
+
+`--include=dev` is needed because TypeScript is a development package, and some hosts skip those.
+
+Use `/api/v1/health` yourself to confirm the database is connected. Do not give it to the host for repeated checks: it queries the database each time, which can keep a free database awake and use up its hours.
+
+## Change the database
+
+1. Create the new PostgreSQL database, in the same region as the backend.
+2. Stop bookings, then copy the data with `pg_dump` and `pg_restore`.
+3. Set `DATABASE_URL`, and `DATABASE_MIGRATION_URL` if the provider gives a separate direct address.
+4. Restart the backend and open `/api/v1/health`.
+
+SSL options go at the end of the address:
+
+| Case | Ending |
+|---|---|
+| Most hosted databases | `?sslmode=verify-full` |
+| Provider gives its own certificate file | `?sslmode=verify-full&sslrootcert=/path/to/ca.pem` |
+| Database on your own computer | `?sslmode=disable` |
+
+Do not use `sslmode=no-verify` for real patient data. It accepts any server, including a fake one.
+
+Keep `DATABASE_POOL_MAX` x number of running servers below the provider's connection limit.
+
+## Change the backend host
+
+1. Connect the repository to the new host and use the commands above.
+2. Add the same settings.
+3. Open `/api/v1/health` on the new address.
+4. Point the frontend to it (next section), then turn off the old host.
+
+## Change the API address
+
+**Option A, forwarding (recommended).** The frontend host forwards `/api/*` to the backend. Change the address in that rule. The browser sees one site, so `VITE_API_BASE_URL` and `CORS_ORIGINS` stay empty.
+
+**Option B, direct.** Set `VITE_API_BASE_URL` to the full address, such as `https://api.example.com/api/v1`, and rebuild the frontend. Add the website's address to `CORS_ORIGINS` and restart the backend.
+
+Sign-in will use a cookie. With option B, browsers may block it when the website and API are on two unrelated free domains. Use option A, or one domain of your own, such as `example.com` and `api.example.com`.
+
+## Speed
+
+- Keep the backend and database in the same region. Distance is added to every query.
+- Free hosts and databases sleep when idle, so the first request after a quiet period is slow. Paid plans usually avoid this.

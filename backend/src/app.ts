@@ -1,0 +1,29 @@
+import cors from "cors"
+import express from "express"
+import { env } from "./config/env.js"
+import { errorHandler, notFound } from "./middleware/errors.js"
+import { healthRoutes } from "./modules/health/health.routes.js"
+
+export const app = express()
+
+app.disable("x-powered-by")
+
+// Needed only when the browser calls this API from another site.
+if (env.CORS_ORIGINS.length > 0) {
+  app.use(
+    cors({
+      origin: env.CORS_ORIGINS,
+      credentials: true,
+      // Browsers remember the permission check for up to a day instead of repeating it.
+      maxAge: 86_400,
+    })
+  )
+}
+
+app.use(express.json())
+
+app.use("/api/v1", healthRoutes)
+
+// Keep these two last: Express runs them only when nothing above answered.
+app.use(notFound)
+app.use(errorHandler)

@@ -1,0 +1,82 @@
+import type { ApiErrorBody, ApiErrorCode } from "@shared/api-error"
+
+import { API_BASE_URL } from "./env"
+
+/** NETWORK and BAD_RESPONSE happen in the browser, so the API never sends them. */
+export type ClientErrorCode = ApiErrorCode | "NETWORK" | "BAD_RESPONSE"
+
+export class ApiError extends Error {
+  /** HTTP status, or 0 when no response arrived. */
+  readonly status: number
+  readonly code: ClientErrorCode
+  readonly fields: Record<string, string>
+
+  constructor(
+    status: number,
+    code: ClientErrorCode,
+    message: string,
+    fields: Record<string, string> = {}
+  ) {
+    super(message)
+    this.name = "ApiError"
+    this.status = status
+    this.code = code
+    this.fields = fields
+  }
+}
+
+export type QueryParams = Record<string, string | number | undefined>
+
+function buildUrl(path: string, params: QueryParams = {}) {
+  const search = new URLSearchParams()
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined) search.set(key, String(value))
+  }
+  const query = search.toString()
+  return `${API_BASE_URL}${path}${query ? `?${query}` : ""}`
+}
+
+function isApiErrorBody(body: unknown): body is ApiErrorBody {
+  return (
+    typeof body === "object" &&
+    body !== null &&
+    "error" in body &&
+    typeof body.error === "object" &&
+    body.error !== null &&
+    "code" in body.error
+  )
+}
+
+/** T is the response type from shared/. Pass signal so TanStack Query can cancel old requests. */
+export async function apiGet<T>(
+  path: string,
+  options: { params?: QueryParams; signal?: AbortSignal } = {}
+): Promise<T> {
+  let response: Response
+  try {
+    response = await fetch(buildUrl(path, options.params), {
+      credentials: "include",
+      signal: options.signal,
+    })
+  } catch (error) {
+    if (options.signal?.aborted) throw error
+    throw new ApiError(0, "NETWORK", "Could not reach the server")
+  }
+
+  // A sleeping host or a wrong address can answer with HTML instead of JSON.
+  const body: unknown = await response.json().catch(() => undefined)
+
+  if (!response.ok && isApiErrorBody(body)) {
+    const { code, message, fields } = body.error
+    throw new ApiError(response.status, code, message, fields)
+  }
+  if (!response.ok || body === undefined) {
+    throw new ApiError(
+      response.status,
+      "BAD_RESPONSE",
+      "The server sent an unexpected answer"
+    )
+  }
+
+  return body as T
+}

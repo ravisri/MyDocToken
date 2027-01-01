@@ -1,0 +1,57 @@
+import "dotenv/config"
+import { z } from "zod"
+
+const databaseUrl = z.url({
+  protocol: /^postgres(ql)?$/,
+  error: "must be a PostgreSQL connection string (see .env.example)",
+})
+
+/** "https://a.com, https://b.com" becomes ["https://a.com", "https://b.com"] */
+const originList = z
+  .string()
+  .default("")
+  .transform((text) =>
+    text
+      .split(",")
+      .map((item) => item.trim())
+      .filter((item) => item !== "")
+  )
+  .pipe(
+    z.array(
+      z.string().refine(
+        (item) =>
+          /^https?:/.test(item) &&
+          URL.canParse(item) &&
+          new URL(item).origin === item,
+        "each site must look like https://example.com, with no path or slash at the end"
+      )
+    )
+  )
+
+const envSchema = z.object({
+  DATABASE_URL: databaseUrl,
+  DATABASE_MIGRATION_URL: databaseUrl.optional(),
+  DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(5),
+  CORS_ORIGINS: originList,
+  PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+})
+
+// A setting left blank counts as not set, so its default applies.
+const filledSettings = Object.fromEntries(
+  Object.entries(process.env).filter(([, value]) => value?.trim())
+)
+
+const result = envSchema.safeParse(filledSettings)
+
+if (!result.success) {
+  console.error(
+    "Cannot start. Fix these settings in backend/.env or on your host:"
+  )
+  for (const issue of result.error.issues) {
+    console.error(`  ${issue.path[0]?.toString()}: ${issue.message}`)
+  }
+  process.exit(1)
+}
+
+/** Checked settings, read once at startup. Use this instead of process.env everywhere else. */
+export const env = result.data
