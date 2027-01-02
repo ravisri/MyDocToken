@@ -10,6 +10,19 @@ import type { StartClinicText } from "@/pages/start-clinic-text"
 export const START_CLINIC_PATH = "/clinic/new"
 /** O2 */
 export const CLINIC_SETUP_PATH = "/clinic/setup"
+/** O3. Sends people to O1 or O2 when they have not sent a clinic yet. */
+export const CLINIC_STATUS_PATH = "/clinic/status"
+
+/** Link state for O2: opens the form of a clinic that is already sent. */
+export const openProfileForm = { opensForm: true }
+
+export function opensProfileForm(linkState: unknown): boolean {
+  return (
+    typeof linkState === "object" &&
+    linkState !== null &&
+    "opensForm" in linkState
+  )
+}
 
 type TextField = keyof typeof CLINIC_DRAFT_LIMITS
 export type ClinicDraftErrors = Partial<Record<TextField, string>>

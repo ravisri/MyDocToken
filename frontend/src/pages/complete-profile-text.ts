@@ -12,8 +12,6 @@ const en = {
   tryAgain: "Try again",
 
   yourClinic: "Your clinic",
-  draft: "Draft",
-  checking: "Under verification",
   hidden: "Patients cannot see your clinic until we verify it.",
   progress: "Your progress",
   ready: "Ready",
@@ -98,7 +96,7 @@ const en = {
   sent: "Sent for checking",
   sentDetail:
     "We check the registration number and certificate. After that, patients can book.",
-  goHome: "Go to Home",
+  seeStatus: "See the status",
   change: "Change the profile",
 }
 
@@ -114,8 +112,6 @@ const te: CompleteProfileText = {
   tryAgain: "మళ్లీ ప్రయత్నించండి",
 
   yourClinic: "మీ క్లినిక్",
-  draft: "డ్రాఫ్ట్",
-  checking: "పరిశీలనలో ఉంది",
   hidden: "మేము పరిశీలించే వరకు పేషెంట్లకు మీ క్లినిక్ కనిపించదు.",
   progress: "ఎంత పూర్తయింది",
   ready: "పూర్తయింది",
@@ -194,7 +190,7 @@ const te: CompleteProfileText = {
 
   sent: "పరిశీలనకు పంపారు",
   sentDetail: "రిజిస్ట్రేషన్ నంబర్, సర్టిఫికెట్ చూస్తాము. ఆ తర్వాత పేషెంట్లు బుక్ చేసుకోవచ్చు.",
-  goHome: "హోమ్‌కు వెళ్లండి",
+  seeStatus: "స్టేటస్ చూడండి",
   change: "ప్రొఫైల్ మార్చండి",
 }
 

@@ -157,20 +157,30 @@ export function formatSessionTitle(
   return day.charAt(0).toUpperCase() + day.slice(1)
 }
 
-/** [1, 2, 3, 4, 5, 6] becomes "Monday to Saturday", and [1, 4] "Monday and Thursday". */
-export function formatWeekdays(weekdays: number[], language: Language): string {
+/**
+ * [1, 2, 3, 4, 5, 6] becomes "Monday to Saturday", and [1, 4] "Monday and Thursday".
+ * Use isShort: true for "Mon–Sat" and "Mon and Thu".
+ */
+export function formatWeekdays(
+  weekdays: number[],
+  language: Language,
+  { isShort = false } = {}
+): string {
   const text = words[language]
   if (weekdays.length === 7) return text.everyDay
 
   // The week starts on Monday here, so Sunday (0) counts as day 7.
   const days = weekdays.map((day) => day || 7).sort((a, b) => a - b)
-  const names = days.map((day) => getWeekdayName(day, language))
-  const first = days[0] ?? 0
-  const isOneRun = days.every((day, index) => day === first + index)
+  const names = days.map((day) => getWeekdayName(day, language, isShort))
+  const firstDay = days[0] ?? 0
+  const isOneRun = days.every((day, index) => day === firstDay + index)
 
-  return days.length > 2 && isOneRun
-    ? text.dayRange(names[0] ?? "", names.at(-1) ?? "")
-    : new Intl.ListFormat(`${language}-IN`).format(names)
+  if (days.length > 2 && isOneRun) {
+    const first = names[0] ?? ""
+    const last = names.at(-1) ?? ""
+    return isShort ? `${first}–${last}` : text.dayRange(first, last)
+  }
+  return new Intl.ListFormat(`${language}-IN`).format(names)
 }
 
 /** The time in India, like "10:42 am". The value is an ISO date and time. */
@@ -203,17 +213,32 @@ export function formatSentAt(
   language: Language
 ): string {
   const clock = formatClock(value, language)
-  // This locale writes dates as "2026-12-31", like the server.
-  const date = new Date(value).toLocaleDateString("en-CA", {
-    timeZone: "Asia/Kolkata",
-  })
+  const date = getIndiaDate(value)
   return date === serverDate ? clock : `${formatDate(date, language)}, ${clock}`
 }
 
-function getWeekdayName(day: number, language: Language) {
+/** The same, but always with the day: "Today, 10:51 am". */
+export function formatSentDay(
+  value: string,
+  serverDate: string,
+  language: Language
+): string {
+  const day = formatDay(getIndiaDate(value), serverDate, language)
+  return `${day}, ${formatClock(value, language)}`
+}
+
+/** The date in India of an ISO date and time. */
+function getIndiaDate(value: string) {
+  // This locale writes dates as "2026-12-31", like the server.
+  return new Date(value).toLocaleDateString("en-CA", {
+    timeZone: "Asia/Kolkata",
+  })
+}
+
+function getWeekdayName(day: number, language: Language, isShort: boolean) {
   // 1 January 2024 was a Monday.
   return new Date(Date.UTC(2024, 0, day)).toLocaleDateString(`${language}-IN`, {
-    weekday: "long",
+    weekday: isShort ? "short" : "long",
     timeZone: "UTC",
   })
 }

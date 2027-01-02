@@ -6,7 +6,11 @@ import {
 
 import { RequireSignIn } from "@/components/app/RequireSignIn"
 import { RequireStaff } from "@/components/app/RequireStaff"
-import { CLINIC_SETUP_PATH, START_CLINIC_PATH } from "@/lib/clinic-setup"
+import {
+  CLINIC_SETUP_PATH,
+  CLINIC_STATUS_PATH,
+  START_CLINIC_PATH,
+} from "@/lib/clinic-setup"
 import {
   DOCTOR_QUEUE_PATH,
   doctorRoles,
@@ -19,6 +23,7 @@ import {
 } from "@/lib/staff-clinic"
 import { BookingDetailsPage } from "@/pages/BookingDetailsPage"
 import { BookingPage } from "@/pages/BookingPage"
+import { ClinicStatusPage } from "@/pages/ClinicStatusPage"
 import { CompleteProfilePage } from "@/pages/CompleteProfilePage"
 import { DoctorProfilePage } from "@/pages/DoctorProfilePage"
 import { DoctorQueuePage } from "@/pages/DoctorQueuePage"
@@ -75,6 +80,7 @@ export const router = createBrowserRouter([
           // Anyone can add a clinic, so these are not inside RequireStaff.
           { path: START_CLINIC_PATH, element: <StartClinicPage /> },
           { path: CLINIC_SETUP_PATH, element: <CompleteProfilePage /> },
+          { path: CLINIC_STATUS_PATH, element: <ClinicStatusPage /> },
 
           // Clinic staff only.
           {

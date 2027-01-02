@@ -128,6 +128,8 @@ export const clinicDrafts = pgTable(
     upiId: text("upi_id"),
     // When the owner sent it for checking. Any change empties it.
     sentAt: timestamp("sent_at", { withTimezone: true }),
+    // What our admin asks the owner to correct (A3). Sending it again empties it.
+    sentBackReason: text("sent_back_reason"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -135,6 +137,11 @@ export const clinicDrafts = pgTable(
     check(
       "clinic_drafts_location_check",
       sql`(${table.latitude} is null) = (${table.longitude} is null)`
+    ),
+    // Being checked or sent back, never both.
+    check(
+      "clinic_drafts_sent_back_check",
+      sql`${table.sentAt} is null or ${table.sentBackReason} is null`
     ),
   ]
 )

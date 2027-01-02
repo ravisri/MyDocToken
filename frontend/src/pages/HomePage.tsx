@@ -21,7 +21,7 @@ import { ThemeButton } from "@/components/app/ThemeButton"
 import { TokenBird } from "@/components/app/TokenBird"
 import { TokenToday } from "@/components/app/TokenToday"
 import { Skeleton } from "@/components/ui/skeleton"
-import { START_CLINIC_PATH } from "@/lib/clinic-setup"
+import { CLINIC_STATUS_PATH } from "@/lib/clinic-setup"
 import { getDoctorListPath } from "@/lib/doctor-list-path"
 import { isFailed } from "@/lib/is-failed"
 import { findWorkplace } from "@/lib/staff-clinic"
@@ -290,7 +290,7 @@ function AddClinicLink() {
 
   return (
     <Link
-      to={START_CLINIC_PATH}
+      to={CLINIC_STATUS_PATH}
       className="inline-flex min-h-(--control) items-center gap-1 self-center type-label text-primary hover:text-foreground md:hidden"
     >
       <Hospital className="size-5 shrink-0" aria-hidden />

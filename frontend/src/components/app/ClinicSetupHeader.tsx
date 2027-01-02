@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import { cn } from "cn"
 import { ArrowLeft } from "lucide-react"
 import { Link } from "react-router-dom"
@@ -11,7 +12,10 @@ import { useLanguageStore } from "@/stores/language-store"
 const TOTAL_STEPS = 3
 
 type ClinicSetupHeaderProps = {
-  step: number
+  /** Left out when the page is not one of the steps. */
+  step?: number
+  /** Where the clinic stands, above the title. */
+  status?: ReactNode
   title: string
   subtitle?: string
   backTo: string
@@ -26,6 +30,7 @@ type ClinicSetupHeaderProps = {
  */
 export function ClinicSetupHeader({
   step,
+  status,
   title,
   subtitle,
   backTo,
@@ -33,13 +38,14 @@ export function ClinicSetupHeader({
   desktopBackLabel,
 }: ClinicSetupHeaderProps) {
   const text = startClinicText[useLanguageStore((state) => state.language)]
+  const hasStatus = status !== undefined
 
   return (
     <div className="rounded-b-xl bg-feather text-feather-foreground md:rounded-none">
       <div
         className={cn(
           "mx-auto max-w-300 px-4 pt-3 pb-14 md:px-6 md:pb-18",
-          desktopBackLabel ? "md:pt-5" : "md:pt-8"
+          desktopBackLabel ? "md:pt-5" : hasStatus ? "md:pt-7" : "md:pt-8"
         )}
       >
         <PhoneHeader backTo={backTo} backLabel={backLabel} />
@@ -47,7 +53,7 @@ export function ClinicSetupHeader({
           <div
             className={cn(
               "min-w-0 flex-1 pb-5",
-              desktopBackLabel ? "md:pb-7" : "md:pb-8"
+              desktopBackLabel || hasStatus ? "md:pb-7" : "md:pb-8"
             )}
           >
             {desktopBackLabel && (
@@ -59,28 +65,32 @@ export function ClinicSetupHeader({
                 {desktopBackLabel}
               </Link>
             )}
-            <div className="flex items-center gap-3">
-              <p className="shrink-0 type-caption">
-                {text.step(step, TOTAL_STEPS)}
-              </p>
-              <span aria-hidden className="flex max-w-30 flex-1 gap-1">
-                {Array.from({ length: TOTAL_STEPS }, (_, index) => (
-                  <span
-                    key={index}
-                    className={cn(
-                      "h-1.5 flex-1 rounded-full",
-                      index < step ? "bg-primary" : "bg-card"
-                    )}
-                  />
-                ))}
-              </span>
-            </div>
+            {step !== undefined && (
+              <div className="flex items-center gap-3">
+                <p className="shrink-0 type-caption">
+                  {text.step(step, TOTAL_STEPS)}
+                </p>
+                <span aria-hidden className="flex max-w-30 flex-1 gap-1">
+                  {Array.from({ length: TOTAL_STEPS }, (_, index) => (
+                    <span
+                      key={index}
+                      className={cn(
+                        "h-1.5 flex-1 rounded-full",
+                        index < step ? "bg-primary" : "bg-card"
+                      )}
+                    />
+                  ))}
+                </span>
+              </div>
+            )}
+            {hasStatus && <p className="mt-2 flex">{status}</p>}
             <h1 className="mt-2 type-title">{title}</h1>
             {subtitle && <p className="type-body">{subtitle}</p>}
           </div>
           <TokenBird
             className={cn(
-              "-mr-2 -mb-px w-30 shrink-0 md:mr-12",
+              "-mr-2 -mb-px shrink-0 md:mr-12",
+              hasStatus ? "w-28" : "w-30",
               desktopBackLabel ? "md:w-40" : "md:w-45"
             )}
           />

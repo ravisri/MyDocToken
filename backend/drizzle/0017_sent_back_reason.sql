@@ -1,0 +1,2 @@
+ALTER TABLE "clinic_drafts" ADD COLUMN "sent_back_reason" text;--> statement-breakpoint
+ALTER TABLE "clinic_drafts" ADD CONSTRAINT "clinic_drafts_sent_back_check" CHECK ("clinic_drafts"."sent_at" is null or "clinic_drafts"."sent_back_reason" is null);

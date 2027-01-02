@@ -46,6 +46,10 @@ export type ClinicDraftResponse = {
   certificate: { name: string } | null
   /** When it was sent for checking. Any change after that makes it null again. */
   sentAt: string | null
+  /** What our admin asks the owner to correct. Stays until the clinic is sent again. */
+  sentBackReason: string | null
+  /** Today in India, like "2026-12-31". */
+  serverDate: string
   /** Patients can pay this clinic by UPI. Otherwise O2 does not offer it. */
   canUseUpi: boolean
 }

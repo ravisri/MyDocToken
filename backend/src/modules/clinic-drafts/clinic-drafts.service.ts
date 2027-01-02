@@ -9,6 +9,7 @@ import { env } from "../../config/env.js"
 import { db } from "../../db/client.js"
 import { clinicCertificates, clinicDrafts } from "../../db/schema.js"
 import { AppError } from "../../lib/app-error.js"
+import { getIndiaNow } from "../../lib/india-time.js"
 import type { Transaction } from "../bookings/bookings.service.js"
 import type { CertificateFile } from "./certificate-file.js"
 
@@ -25,6 +26,8 @@ export async function getClinicDraft(userId: string): Promise<ClinicDraftRespons
     profile: row ? toClinicProfile(row.draft) : null,
     certificate: row && row.certificateName !== null ? { name: row.certificateName } : null,
     sentAt: row?.draft.sentAt?.toISOString() ?? null,
+    sentBackReason: row?.draft.sentBackReason ?? null,
+    serverDate: getIndiaNow().date,
     canUseUpi: env.UPI_BOOKING_ENABLED,
   }
 }
@@ -78,7 +81,12 @@ export async function sendClinicDraft(
     }
     await tx
       .update(clinicDrafts)
-      .set({ ...toProfileColumns(request), ...changedNow(), sentAt: new Date() })
+      .set({
+        ...toProfileColumns(request),
+        ...changedNow(),
+        sentAt: new Date(),
+        sentBackReason: null,
+      })
       .where(eq(clinicDrafts.userId, userId))
   })
 }
@@ -119,7 +127,10 @@ function draftNotFound() {
   return new AppError(404, "NOT_FOUND", "There is no clinic to complete yet")
 }
 
-/** A change takes a sent clinic back: our admin must never approve something they did not see. */
+/**
+ * A change takes a sent clinic back: our admin must never approve something they did not see.
+ * Their message stays, so the owner can still read it while correcting.
+ */
 function changedNow() {
   return { updatedAt: new Date(), sentAt: null }
 }

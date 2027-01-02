@@ -13,7 +13,7 @@ import {
 } from "@shared/clinic-profile"
 import { cn } from "cn"
 import { Check, Send } from "lucide-react"
-import { Link, Navigate } from "react-router-dom"
+import { Link, Navigate, useLocation } from "react-router-dom"
 
 import {
   useClinicDraft,
@@ -43,7 +43,11 @@ import {
   getNewProfile,
   isSameRequest,
 } from "@/lib/clinic-profile"
-import { START_CLINIC_PATH } from "@/lib/clinic-setup"
+import {
+  CLINIC_STATUS_PATH,
+  opensProfileForm,
+  START_CLINIC_PATH,
+} from "@/lib/clinic-setup"
 import { isFailed } from "@/lib/is-failed"
 import { useUnsavedWarning } from "@/lib/use-unsaved-warning"
 import {
@@ -113,7 +117,8 @@ function ProfileEditor({ saved, draft, text }: ProfileEditorProps) {
   const [start, setStart] = useState(() => toRequest(saved, draft))
   const [typed, setTyped] = useState(start)
   const [hasTried, setHasTried] = useState(false)
-  const [isChanging, setIsChanging] = useState(false)
+  const linkState: unknown = useLocation().state
+  const [isChanging, setIsChanging] = useState(opensProfileForm(linkState))
   // Stays after the location is added, so the owner can check it on the map.
   const [needsLocation] = useState(draft.location === null)
 
@@ -214,8 +219,11 @@ function ProfileEditor({ saved, draft, text }: ProfileEditorProps) {
     return (
       <PageFrame text={text} aside={progress} isAsideOnPhones={false}>
         <ClinicSaved title={text.sent} detail={text.sentDetail}>
-          <Link to="/" className={cn(buttonVariants(), appButtonSizes.default)}>
-            {text.goHome}
+          <Link
+            to={CLINIC_STATUS_PATH}
+            className={cn(buttonVariants(), appButtonSizes.default)}
+          >
+            {text.seeStatus}
           </Link>
           <AppButton
             variant="ghost"
