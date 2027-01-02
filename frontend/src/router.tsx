@@ -6,7 +6,11 @@ import {
 
 import { RequireSignIn } from "@/components/app/RequireSignIn"
 import { RequireStaff } from "@/components/app/RequireStaff"
-import { RECEPTION_PATH, receptionRoles } from "@/lib/staff-clinic"
+import {
+  PAYMENT_CHECKS_PATH,
+  RECEPTION_PATH,
+  receptionRoles,
+} from "@/lib/staff-clinic"
 import { BookingPage } from "@/pages/BookingPage"
 import { DoctorProfilePage } from "@/pages/DoctorProfilePage"
 import { DoctorsPage } from "@/pages/DoctorsPage"
@@ -18,6 +22,7 @@ import { PaymentPage } from "@/pages/PaymentPage"
 import { PaymentProofPage } from "@/pages/PaymentProofPage"
 import { PaymentStatusPage } from "@/pages/PaymentStatusPage"
 import { SignInPage } from "@/pages/SignInPage"
+import { TodayQueuePage } from "@/pages/TodayQueuePage"
 import { TokenPage } from "@/pages/TokenPage"
 
 export const router = createBrowserRouter([
@@ -57,7 +62,8 @@ export const router = createBrowserRouter([
           {
             element: <RequireStaff roles={receptionRoles} />,
             children: [
-              { path: RECEPTION_PATH, element: <PaymentChecksPage /> },
+              { path: RECEPTION_PATH, element: <TodayQueuePage /> },
+              { path: PAYMENT_CHECKS_PATH, element: <PaymentChecksPage /> },
             ],
           },
         ],

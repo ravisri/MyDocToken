@@ -1,0 +1,91 @@
+import type { ReactNode } from "react"
+import type { QueuePatient } from "@shared/queue"
+import { cn } from "cn"
+import {
+  Check,
+  Clock,
+  Stethoscope,
+  Undo2,
+  Wallet,
+  X,
+  type LucideIcon,
+} from "lucide-react"
+
+import { formatFee } from "@/lib/booking-rows"
+import type { TodayQueueText } from "@/pages/today-queue-text"
+
+const info = "bg-info-soft text-info-soft-foreground"
+const warning = "bg-warning-soft text-warning-soft-foreground"
+
+const looks: Record<
+  QueuePatient["status"],
+  { icon: LucideIcon; color: string }
+> = {
+  NOT_ARRIVED: { icon: Clock, color: "bg-muted text-foreground" },
+  CHECKED_IN: { icon: Check, color: info },
+  WITH_DOCTOR: { icon: Stethoscope, color: "bg-turn text-turn-foreground" },
+  SKIPPED: { icon: Undo2, color: warning },
+  RETURNED: { icon: Check, color: info },
+  NO_SHOW: {
+    icon: X,
+    color: "bg-destructive-soft text-destructive-soft-foreground",
+  },
+}
+
+type ChipProps = { patient: QueuePatient; text: TodayQueueText }
+
+/** Where a patient stands in the queue. */
+export function QueueStatusChip({ patient, text }: ChipProps) {
+  const { icon, color } = looks[patient.status]
+  return (
+    <Chip icon={icon} color={color}>
+      {getStatusName(patient, text)}
+    </Chip>
+  )
+}
+
+/** "₹250 due". Shows nothing when the fee is paid. */
+export function FeeDueChip({ patient, text }: ChipProps) {
+  if (patient.feeDue === null) return null
+  return (
+    <Chip icon={Wallet} color={warning}>
+      {text.due(formatFee(patient.feeDue))}
+    </Chip>
+  )
+}
+
+type LookProps = { icon: LucideIcon; color: string; children: ReactNode }
+
+function Chip({ icon: Icon, color, children }: LookProps) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1 rounded-full px-3 py-[3px] type-caption",
+        color
+      )}
+    >
+      <Icon className="size-4 shrink-0" aria-hidden />
+      {children}
+    </span>
+  )
+}
+
+function getStatusName(
+  { status, callsBefore }: QueuePatient,
+  text: TodayQueueText
+): string {
+  switch (status) {
+    case "NOT_ARRIVED":
+      return text.notArrived
+    case "CHECKED_IN":
+      return text.checkedIn
+    case "WITH_DOCTOR":
+      return text.withDoctor
+    case "SKIPPED":
+      return text.skipped
+    case "RETURNED":
+      return callsBefore ? text.backAfter(callsBefore) : text.backNext
+    case "NO_SHOW":
+      return text.noShow
+  }
+}

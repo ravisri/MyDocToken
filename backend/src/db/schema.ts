@@ -206,6 +206,17 @@ export const bookingStatusEnum = pgEnum("booking_status", [
   "RELEASED",
 ])
 
+// Keep the same as QueueStatus in shared/queue.ts.
+export const queueStatusEnum = pgEnum("queue_status", [
+  "NOT_ARRIVED",
+  "CHECKED_IN",
+  "WITH_DOCTOR",
+  "SKIPPED",
+  "RETURNED",
+  "NO_SHOW",
+  "DONE",
+])
+
 /** One token in one session. Which of them take a seat: see modules/bookings/seats.ts. */
 export const bookings = pgTable(
   "bookings",
@@ -241,6 +252,12 @@ export const bookings = pgTable(
     // Health details: only the clinic may see these two.
     problems: problemEnum("problems").array().notNull().default([]),
     note: text("note"),
+    // When the clinic got the fee. Empty while it is due.
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+    // Where the patient stands on the day. Says something only for a confirmed booking.
+    queueStatus: queueStatusEnum("queue_status").notNull().default("NOT_ARRIVED"),
+    // How many others are called first, after coming back. See modules/queue/queue-order.ts.
+    turnsToWait: integer("turns_to_wait").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
@@ -256,6 +273,23 @@ export const bookings = pgTable(
       sql`${table.status} <> 'HELD' or ${table.holdExpiresAt} is not null`
     ),
   ]
+)
+
+/** What staff did with a booking on the day, and who. "Undo" reads the last one. */
+export const bookingEvents = pgTable(
+  "booking_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    bookingId: uuid("booking_id")
+      .notNull()
+      .references(() => bookings.id),
+    fromStatus: queueStatusEnum("from_status").notNull(),
+    toStatus: queueStatusEnum("to_status").notNull(),
+    fromTurnsToWait: integer("from_turns_to_wait").notNull(),
+    staffId: uuid("staff_id").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("booking_events_booking_id_idx").on(table.bookingId)]
 )
 
 // Keep the same as the stores in modules/payments/screenshot-store.ts.

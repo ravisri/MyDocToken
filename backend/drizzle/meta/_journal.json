@@ -64,6 +64,13 @@
       "when": 1798876793453,
       "tag": "0008_payment_reviews",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798882921256,
+      "tag": "0009_clinic_queue",
+      "breakpoints": true
     }
   ]
 }

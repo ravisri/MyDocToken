@@ -1,14 +1,11 @@
 import { and, asc, desc, eq, inArray } from "drizzle-orm"
 import type { PaymentRejection } from "../../../../shared/bookings.js"
-import {
-  UNDO_SECONDS,
-  type PaymentCheck,
-  type PaymentCheckListResponse,
-} from "../../../../shared/payment-checks.js"
+import type { PaymentCheck, PaymentCheckListResponse } from "../../../../shared/payment-checks.js"
 import { db } from "../../db/client.js"
 import { bookings, doctors, paymentProofs, sessions, type Session } from "../../db/schema.js"
 import { AppError } from "../../lib/app-error.js"
 import { getIndiaNow, toIndiaDate } from "../../lib/india-time.js"
+import { canStillUndo } from "../../lib/undo.js"
 import {
   formatRef,
   isExpired,
@@ -19,8 +16,6 @@ import { countSeats, getSeatsLeft } from "../bookings/seats.js"
 import { readScreenshot } from "./screenshot-store.js"
 
 const SECOND_TRY_MS = 30 * 60_000
-/** A little longer than the button is shown, for a slow connection. */
-const UNDO_MS = (UNDO_SECONDS + 5) * 1000
 
 /** The payments that wait for this clinic's answer. */
 export async function getPaymentChecks(clinicId: string): Promise<PaymentCheckListResponse> {
@@ -118,11 +113,15 @@ export async function approvePayment(
 ): Promise<void> {
   await db.transaction(async (tx) => {
     const { booking } = await lockWaitingProof(tx, clinicId, proofId)
+    const now = new Date()
     await tx
       .update(paymentProofs)
-      .set({ reviewedAt: new Date(), reviewedBy: staffId })
+      .set({ reviewedAt: now, reviewedBy: staffId })
       .where(eq(paymentProofs.id, proofId))
-    await tx.update(bookings).set({ status: "CONFIRMED" }).where(eq(bookings.id, booking.id))
+    await tx
+      .update(bookings)
+      .set({ status: "CONFIRMED", paidAt: now })
+      .where(eq(bookings.id, booking.id))
   })
 }
 
@@ -167,10 +166,12 @@ export async function undoReview(clinicId: string, proofId: string): Promise<voi
   await db.transaction(async (tx) => {
     const { booking, session, proof, proofs } = await lockProof(tx, clinicId, proofId)
     const isLatest = proofs.at(-1)?.id === proofId
-    const isRecent = proof.reviewedAt !== null && Date.now() - proof.reviewedAt.getTime() < UNDO_MS
+    const isRecent = proof.reviewedAt !== null && canStillUndo(proof.reviewedAt)
     const expectedStatus =
       proof.rejection === null ? ["CONFIRMED"] : ["PAYMENT_REJECTED", "RELEASED"]
-    if (!isLatest || !isRecent || !expectedStatus.includes(booking.status)) {
+    // The reception has already checked them in, or marked them as a no-show.
+    const isInQueue = booking.queueStatus !== "NOT_ARRIVED"
+    if (!isLatest || !isRecent || isInQueue || !expectedStatus.includes(booking.status)) {
       throw new AppError(409, "ALREADY_REVIEWED", "This decision can no longer be changed")
     }
 
@@ -190,7 +191,7 @@ export async function undoReview(clinicId: string, proofId: string): Promise<voi
       .where(eq(paymentProofs.id, proofId))
     await tx
       .update(bookings)
-      .set({ status: "PAYMENT_PENDING" })
+      .set({ status: "PAYMENT_PENDING", paidAt: null })
       .where(eq(bookings.id, booking.id))
   })
 }

@@ -11,6 +11,7 @@ export type ApiErrorCode =
   | "EXTEND_LIMIT"
   | "IMAGE_NOT_VALID"
   | "ALREADY_REVIEWED"
+  | "QUEUE_CHANGED"
   | "SERVICE_UNAVAILABLE"
   | "INTERNAL"
 

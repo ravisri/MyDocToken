@@ -26,6 +26,9 @@ const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6]
 // Fixed IDs let a second run recognise the rows it already added.
 const clinicId = (n: number) => `00000000-0000-4000-8000-00000000010${n}`
 const doctorId = (n: number) => `00000000-0000-4000-8000-00000000020${n}`
+// Owns the sample bookings made online. Nobody can sign in as this person, so no sample
+// account has a Home full of bookings.
+const ONLINE_PATIENT_ID = "00000000-0000-4000-8000-000000000499"
 const reviewId = (n: number) => `00000000-0000-4000-8000-${String(300 + n).padStart(12, "0")}`
 
 const morning = { type: "MORNING", startTime: "09:00", endTime: "12:00" } as const
@@ -51,6 +54,33 @@ const sampleDoctors = [
   { id: doctorId(5), clinicId: clinicId(4), name: "Dr. Ravi Kumar", specialization: "BONES", fee: 400, sessions: [lateEvening], capacity: 25, weekdays: EVERY_DAY },
   { id: doctorId(6), clinicId: clinicId(5), name: "Dr. Joseph Mathew", specialization: "EYES", fee: 300, sessions: [morning], capacity: 30, weekdays: [1, 4] },
 ] as const
+
+// Doctor 2's patients on R1, from token 1 on. The first ten were already seen.
+type SamplePatient = Partial<Pick<
+  typeof bookings.$inferInsert,
+  "patientName" | "patientAge" | "queueStatus" | "status"
+>> & { isWalkIn?: boolean }
+const seen = { queueStatus: "DONE", status: "COMPLETED" } as const
+const sampleQueue: SamplePatient[] = [
+  { patientName: "Arjun Verma", patientAge: 4, ...seen },
+  { patientName: "Sara Thomas", patientAge: 9, ...seen },
+  { patientName: "Nithya Rao", patientAge: 2, ...seen },
+  { patientName: "Kabir Singh", patientAge: 7, ...seen },
+  { patientName: "Anika Shah", patientAge: 5, ...seen },
+  { patientName: "Rahul Goud", patientAge: 10, ...seen },
+  { patientName: "Zoya Ali", patientAge: 3, ...seen },
+  { patientName: "Tejas Naidu", patientAge: 8, ...seen },
+  { patientName: "Pooja Iyer", patientAge: 6, ...seen },
+  { patientName: "Varun Das", patientAge: 1, ...seen },
+  { patientName: "Nikhil Jain", patientAge: 8, queueStatus: "SKIPPED" },
+  { patientName: "Sana Sheikh", patientAge: 7, queueStatus: "WITH_DOCTOR" },
+  { patientName: "Rohan Das", patientAge: 5, queueStatus: "CHECKED_IN" },
+  { patientName: "Diya Patel", patientAge: 3 },
+  { patientName: "Vivaan Rao", patientAge: 9, queueStatus: "CHECKED_IN", isWalkIn: true },
+  { patientName: "Isha Nair", patientAge: 6 },
+  { patientName: "Charan Teja", patientAge: 4 },
+  { patientName: "Myra Khan", patientAge: 11 },
+]
 
 type SampleReview = {
   doctor: number
@@ -89,11 +119,11 @@ const samplePayments = [
   { patientName: "Aarav Reddy", utrs: ["123456789012"], minutesAgo: 1 },
 ]
 
-// This evening's tokens. Doctor 1 matches the design, doctor 2 has payments to approve,
+// This evening's tokens. Doctor 1 matches the design, doctor 2 has a queue and payments to approve,
 // and doctor 4 is full.
 const sampleBookings: { doctor: number; confirmed: number; pending: number }[] = [
   { doctor: 1, confirmed: 21, pending: 0 },
-  { doctor: 2, confirmed: 12, pending: 3 },
+  { doctor: 2, confirmed: 18, pending: 3 },
   { doctor: 4, confirmed: 25, pending: 0 },
 ]
 
@@ -150,15 +180,21 @@ async function seed() {
       .onConflictDoNothing()
     await tx
       .insert(users)
-      .values(
-        sampleAccounts.map(({ id, key, name, email }) => ({
+      .values([
+        ...sampleAccounts.map(({ id, key, name, email }) => ({
           id,
           // Google's own IDs are numbers, so this never matches a real person.
           googleId: `sample:${key}`,
           name,
           email,
-        }))
-      )
+        })),
+        {
+          id: ONLINE_PATIENT_ID,
+          googleId: "sample:online-patients",
+          name: "Sample Online Patients",
+          email: "online-patients@example.com",
+        },
+      ])
       .onConflictDoNothing()
     // All at clinic 2, which has payments to check.
     await tx
@@ -200,18 +236,33 @@ async function seed() {
     const newBookings = emptySessions.flatMap(({ session, fee }) => {
       const sample = sampleBookings.find(({ doctor }) => doctorId(doctor) === session.doctorId)
       const { confirmed = 0, pending = 0 } = sample ?? {}
-      return Array.from({ length: confirmed + pending }, (_, index) => ({
-        sessionId: session.id,
-        tokenNumber: index + 1,
-        status: index < confirmed ? ("CONFIRMED" as const) : ("PAYMENT_PENDING" as const),
-        fee,
-        estimatedAt: toIndiaDate(session.date, session.startTime),
-        ...(index >= confirmed && {
-          patientName: samplePayments[index - confirmed]?.patientName,
-          patientAge: 30,
-          patientPhone: SAMPLE_PHONE,
-        }),
-      }))
+      const start = toIndiaDate(session.date, session.startTime).getTime()
+      const end = toIndiaDate(session.date, session.endTime).getTime()
+      return Array.from({ length: confirmed + pending }, (_, index) => {
+        const isConfirmed = index < confirmed
+        const { isWalkIn = false, ...patient } =
+          (sample?.doctor === 2 && isConfirmed && sampleQueue[index]) || {}
+        return {
+          sessionId: session.id,
+          tokenNumber: index + 1,
+          // Only walk-ins have no user.
+          userId: isWalkIn ? null : ONLINE_PATIENT_ID,
+          status: isConfirmed ? ("CONFIRMED" as const) : ("PAYMENT_PENDING" as const),
+          fee,
+          // To 5 minutes, like the estimate of a real booking.
+          estimatedAt: new Date(
+            Math.ceil((start + (index * (end - start)) / session.capacity) / 300_000) * 300_000
+          ),
+          // Doctor 2 takes UPI, so only walk-ins still have to pay.
+          paidAt: sample?.doctor === 2 && isConfirmed && !isWalkIn ? new Date() : null,
+          ...patient,
+          ...(!isConfirmed && {
+            patientName: samplePayments[index - confirmed]?.patientName,
+            patientAge: 30,
+            patientPhone: SAMPLE_PHONE,
+          }),
+        }
+      })
     })
     if (newBookings.length > 0) {
       const saved = await tx.insert(bookings).values(newBookings).returning()

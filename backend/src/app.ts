@@ -10,6 +10,7 @@ import { familyRoutes } from "./modules/family/family.routes.js"
 import { healthRoutes } from "./modules/health/health.routes.js"
 import { paymentCheckRoutes } from "./modules/payments/payment-checks.routes.js"
 import { paymentRoutes } from "./modules/payments/payments.routes.js"
+import { queueRoutes } from "./modules/queue/queue.routes.js"
 
 export const app = express()
 
@@ -36,6 +37,7 @@ app.use("/api/v1", doctorRoutes)
 app.use("/api/v1", bookingRoutes)
 app.use("/api/v1", paymentRoutes)
 app.use("/api/v1", paymentCheckRoutes)
+app.use("/api/v1", queueRoutes)
 app.use("/api/v1", familyRoutes)
 
 // Keep these two last: Express runs them only when nothing above answered.

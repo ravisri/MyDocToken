@@ -8,7 +8,11 @@ import {
   type LucideIcon,
 } from "lucide-react"
 
-import { RECEPTION_PATH } from "@/lib/staff-clinic"
+import {
+  PAYMENT_CHECKS_PATH,
+  RECEPTION_PATH,
+  WALK_IN_PATH,
+} from "@/lib/staff-clinic"
 
 export type ReceptionPage =
   "queue" | "payments" | "walkIn" | "refunds" | "unavailable"
@@ -20,17 +24,17 @@ type NavItem = { page: ReceptionPage; to: string; icon: LucideIcon }
  * "not ready yet" page, as in the patient menus.
  */
 export const receptionNav: NavItem[] = [
-  { page: "queue", to: "/reception/queue", icon: ListOrdered },
-  { page: "payments", to: RECEPTION_PATH, icon: IndianRupee },
-  { page: "walkIn", to: "/reception/walk-in", icon: UserPlus },
+  { page: "queue", to: RECEPTION_PATH, icon: ListOrdered },
+  { page: "payments", to: PAYMENT_CHECKS_PATH, icon: IndianRupee },
+  { page: "walkIn", to: WALK_IN_PATH, icon: UserPlus },
   { page: "refunds", to: "/reception/refunds", icon: Undo2 },
   { page: "unavailable", to: "/reception/unavailable", icon: CalendarX },
 ]
 
 /** Bottom menu on phones. "More" opens the refunds, as in the design. */
 export const receptionPhoneNav: NavItem[] = [
-  { page: "queue", to: "/reception/queue", icon: ListOrdered },
-  { page: "payments", to: RECEPTION_PATH, icon: IndianRupee },
-  { page: "walkIn", to: "/reception/walk-in", icon: UserPlus },
+  { page: "queue", to: RECEPTION_PATH, icon: ListOrdered },
+  { page: "payments", to: PAYMENT_CHECKS_PATH, icon: IndianRupee },
+  { page: "walkIn", to: WALK_IN_PATH, icon: UserPlus },
   { page: "refunds", to: "/reception/refunds", icon: Ellipsis },
 ]

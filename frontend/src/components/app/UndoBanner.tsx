@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent } from "react"
-import { UNDO_SECONDS } from "@shared/payment-checks"
+import { UNDO_SECONDS } from "@shared/undo"
 import { Undo2 } from "lucide-react"
 
 import { AppButton } from "@/components/app/AppButton"

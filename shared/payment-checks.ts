@@ -1,9 +1,6 @@
 import type { PaymentRejection } from "./bookings.js"
 import type { SessionType } from "./doctors.js"
 
-/** How long staff can take back a decision. */
-export const UNDO_SECONDS = 10
-
 /** A payment proof that waits for the clinic's answer. */
 export type PaymentCheck = {
   /** ID of the proof. */

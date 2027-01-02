@@ -155,6 +155,20 @@ export function formatClock(value: string, language: Language): string {
   })
 }
 
+/** The same without "am" or "pm", like "10:42". Only where the text around it makes that clear. */
+export function formatShortClock(value: string, language: Language): string {
+  return new Intl.DateTimeFormat(`${language}-IN`, {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "Asia/Kolkata",
+  })
+    .formatToParts(new Date(value))
+    .filter(({ type }) => type !== "dayPeriod")
+    .map(({ value: part }) => part)
+    .join("")
+    .trim()
+}
+
 /** "10:51 am", or "Fri, 1 Jan, 10:51 am" when that was not today in India. */
 export function formatSentAt(
   value: string,

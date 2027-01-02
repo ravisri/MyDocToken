@@ -3,7 +3,10 @@ import { cn } from "cn"
 import { Link } from "react-router-dom"
 
 import { useCurrentUser } from "@/api/auth"
-import { receptionNav, type ReceptionPage } from "@/components/app/reception-nav"
+import {
+  receptionNav,
+  type ReceptionPage,
+} from "@/components/app/reception-nav"
 import { staffNavText } from "@/components/app/staff-nav-text"
 import {
   StaffAccount,
@@ -20,7 +23,9 @@ type StaffLayoutProps = {
   /** Things to do on a page, shown in the side menu. 0 shows nothing. */
   counts?: Partial<Record<ReceptionPage, number>>
   title: string
-  subtitle: string
+  subtitle: ReactNode
+  /** Main button of the page, beside the title. Desktop only: phones have actionBar. */
+  titleAction?: ReactNode
   /** Main buttons of the page. On phones and tablets they stay above the bottom menu. */
   actionBar?: ReactNode
   children: ReactNode
@@ -40,6 +45,7 @@ export function StaffLayout({
   counts,
   title,
   subtitle,
+  titleAction,
   actionBar,
   children,
 }: StaffLayoutProps) {
@@ -50,15 +56,20 @@ export function StaffLayout({
       <SideMenu clinic={clinic} page={page} counts={counts} />
       <div className="flex min-h-svh min-w-0 flex-col">
         <header className="rounded-b-xl bg-sidebar px-4 pt-3 pb-18 text-sidebar-accent-foreground lg:rounded-none lg:bg-transparent lg:px-8 lg:pt-6 lg:pb-0 lg:text-foreground">
-          <div className="mx-auto max-w-xl lg:mx-0">
+          <div className="mx-auto max-w-xl lg:mx-0 lg:flex lg:max-w-none lg:items-center lg:justify-between lg:gap-4">
             <div className="flex items-center justify-between gap-2 lg:hidden">
               <p className="min-w-0 type-caption wrap-break-word">
                 {clinic.name}
               </p>
               {user && <StaffAccountMenu user={user} role={clinic.role} />}
             </div>
-            <h1 className="type-title">{title}</h1>
-            <p className="type-body lg:text-muted-foreground">{subtitle}</p>
+            <div className="min-w-0">
+              <h1 className="type-title">{title}</h1>
+              <p className="type-body lg:text-muted-foreground">{subtitle}</p>
+            </div>
+            {titleAction && (
+              <div className="hidden shrink-0 lg:block">{titleAction}</div>
+            )}
           </div>
         </header>
         {/* Below desktop: moves up, so the first card covers the lower part of the colour. */}
@@ -79,7 +90,6 @@ export function StaffLayout({
     </div>
   )
 }
-
 
 type SideMenuProps = Pick<StaffLayoutProps, "clinic" | "page" | "counts">
 
