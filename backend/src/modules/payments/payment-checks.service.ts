@@ -120,7 +120,7 @@ export async function approvePayment(
       .where(eq(paymentProofs.id, proofId))
     await tx
       .update(bookings)
-      .set({ status: "CONFIRMED", paidAt: now })
+      .set({ status: "CONFIRMED", paidAt: now, paidWith: "UPI" })
       .where(eq(bookings.id, booking.id))
   })
 }
@@ -191,7 +191,7 @@ export async function undoReview(clinicId: string, proofId: string): Promise<voi
       .where(eq(paymentProofs.id, proofId))
     await tx
       .update(bookings)
-      .set({ status: "PAYMENT_PENDING", paidAt: null })
+      .set({ status: "PAYMENT_PENDING", paidAt: null, paidWith: null })
       .where(eq(bookings.id, booking.id))
   })
 }

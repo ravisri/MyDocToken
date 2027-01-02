@@ -15,3 +15,21 @@ export function isMobileNumber(digits: string): boolean {
 export function formatPhone(digits: string): string {
   return digits.replace(/^(\d{5})(\d{5})$/, "$1 $2")
 }
+
+const PHONE_LENGTH = 10
+const FIRST_GROUP = 5
+
+/** Only the digits of a number that is being typed or pasted, and never more than 10. */
+export function toTypedPhone(input: string): string {
+  return toPhoneDigits(input).replace(/^0+/, "").slice(0, PHONE_LENGTH)
+}
+
+/** Like formatPhone(), but also for a number that is not complete: "987654" becomes "98765 4". */
+export function formatTypedPhone(digits: string): string {
+  return digits.replace(/^(\d{5})(?=\d)/, "$1 ")
+}
+
+/** Where the cursor belongs in formatTypedPhone(), after this many digits. */
+export function getPhoneCursor(digitsBefore: number): number {
+  return digitsBefore > FIRST_GROUP ? digitsBefore + 1 : digitsBefore
+}

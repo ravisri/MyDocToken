@@ -6,8 +6,13 @@ export type StaffClinic = CurrentUser["clinics"][number]
 /** Opens after sign-in for people who work at a reception. */
 export const RECEPTION_PATH = "/reception/queue"
 export const PAYMENT_CHECKS_PATH = "/reception/payments"
-/** R2. Not built yet, so it opens the "not ready yet" page. */
 export const WALK_IN_PATH = "/reception/walk-in"
+
+/** R1 or R2 with the same session open. Without a session, the page chooses one. */
+export function toSessionPage(path: string, sessionId: string | undefined) {
+  return sessionId ? `${path}?session=${sessionId}` : path
+}
+
 /** Owners can do what the reception does. */
 export const receptionRoles: ClinicRole[] = ["RECEPTIONIST", "OWNER"]
 

@@ -28,7 +28,7 @@ import { ApiError } from "@/lib/api-client"
 import { formatClock, formatTimeRange } from "@/lib/format-session"
 import { isFailed } from "@/lib/is-failed"
 import { filterQueue, type QueueFilterName } from "@/lib/queue-filter"
-import { useStaffClinic, WALK_IN_PATH } from "@/lib/staff-clinic"
+import { toSessionPage, useStaffClinic, WALK_IN_PATH } from "@/lib/staff-clinic"
 import { todayQueueText, type TodayQueueText } from "@/pages/today-queue-text"
 import { useLanguageStore, type Language } from "@/stores/language-store"
 
@@ -273,7 +273,7 @@ export function TodayQueuePage() {
 
   const addWalkIn = (
     <Link
-      to={WALK_IN_PATH}
+      to={toSessionPage(WALK_IN_PATH, session?.id)}
       className={cn(buttonVariants(), appButtonSizes.default, "w-full")}
     >
       <UserPlus className="size-5" aria-hidden />

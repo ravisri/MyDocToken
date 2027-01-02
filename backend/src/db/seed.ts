@@ -242,6 +242,8 @@ async function seed() {
         const isConfirmed = index < confirmed
         const { isWalkIn = false, ...patient } =
           (sample?.doctor === 2 && isConfirmed && sampleQueue[index]) || {}
+        // Doctor 2 takes UPI, so only walk-ins still have to pay.
+        const isPaid = sample?.doctor === 2 && isConfirmed && !isWalkIn
         return {
           sessionId: session.id,
           tokenNumber: index + 1,
@@ -253,8 +255,8 @@ async function seed() {
           estimatedAt: new Date(
             Math.ceil((start + (index * (end - start)) / session.capacity) / 300_000) * 300_000
           ),
-          // Doctor 2 takes UPI, so only walk-ins still have to pay.
-          paidAt: sample?.doctor === 2 && isConfirmed && !isWalkIn ? new Date() : null,
+          paidAt: isPaid ? new Date() : null,
+          paidWith: isPaid ? ("UPI" as const) : null,
           ...patient,
           ...(!isConfirmed && {
             patientName: samplePayments[index - confirmed]?.patientName,

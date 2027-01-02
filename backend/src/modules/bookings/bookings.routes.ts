@@ -1,6 +1,7 @@
 import { Router } from "express"
 import { z } from "zod"
 import { problemEnum, relationEnum } from "../../db/schema.js"
+import { patientFields } from "../../lib/patient-fields.js"
 import { requireUser } from "../auth/session.js"
 import {
   createBooking,
@@ -19,10 +20,7 @@ const bookingIdSchema = z.object({ bookingId: z.uuid() })
 const savePatientSchema = z.object({
   familyMemberId: z.uuid().nullable(),
   relation: z.enum(relationEnum.enumValues).nullable(),
-  name: z.string().trim().min(1).max(80),
-  age: z.int().min(0).max(120),
-  // Indian mobile number, without +91
-  phone: z.string().regex(/^[6-9]\d{9}$/),
+  ...patientFields,
   problems: z.array(z.enum(problemEnum.enumValues)).max(problemEnum.enumValues.length),
   note: z.string().trim().max(500),
 })

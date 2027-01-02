@@ -1,5 +1,6 @@
 import { and, count, eq, gt, inArray, max, or, sql, type SQL } from "drizzle-orm"
 import type { SessionStatus } from "../../../../shared/doctors.js"
+import type { WalkInSession } from "../../../../shared/walk-ins.js"
 import { db } from "../../db/client.js"
 import { bookings, sessions, type Session } from "../../db/schema.js"
 import { addDays, toIndiaDate, type getIndiaNow } from "../../lib/india-time.js"
@@ -131,6 +132,16 @@ export function getSessionStatus(
   if (isToday && session.endTime <= getCutoffTime(now)) return "CLOSED"
   // Further ahead, the doctor's plans can still change.
   if (session.date > addDays(now.date, DAYS_AHEAD)) return "CLOSED"
+  return getSeatsLeft(session, counts) > 0 ? "OPEN" : "FULL"
+}
+
+/** For people at the desk: until the session ends, without the cut-off of online booking. */
+export function getWalkInStatus(
+  session: Session,
+  counts: SeatCounts,
+  now: IndiaNow
+): WalkInSession["status"] {
+  if (session.date !== now.date || session.endTime <= now.time) return "ENDED"
   return getSeatsLeft(session, counts) > 0 ? "OPEN" : "FULL"
 }
 

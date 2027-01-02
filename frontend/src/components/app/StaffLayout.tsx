@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 import { cn } from "cn"
+import { ArrowLeft } from "lucide-react"
 import { Link } from "react-router-dom"
 
 import { useCurrentUser } from "@/api/auth"
@@ -22,6 +23,8 @@ type StaffLayoutProps = {
   page: ReceptionPage
   /** Things to do on a page, shown in the side menu. 0 shows nothing. */
   counts?: Partial<Record<ReceptionPage, number>>
+  /** Phones and tablets: a round link before the clinic name. */
+  back?: { to: string; label: string }
   title: string
   subtitle: ReactNode
   /** Main button of the page, beside the title. Desktop only: phones have actionBar. */
@@ -43,6 +46,7 @@ export function StaffLayout({
   clinic,
   page,
   counts,
+  back,
   title,
   subtitle,
   titleAction,
@@ -57,8 +61,17 @@ export function StaffLayout({
       <div className="flex min-h-svh min-w-0 flex-col">
         <header className="rounded-b-xl bg-sidebar px-4 pt-3 pb-18 text-sidebar-accent-foreground lg:rounded-none lg:bg-transparent lg:px-8 lg:pt-6 lg:pb-0 lg:text-foreground">
           <div className="mx-auto max-w-xl lg:mx-0 lg:flex lg:max-w-none lg:items-center lg:justify-between lg:gap-4">
-            <div className="flex items-center justify-between gap-2 lg:hidden">
-              <p className="min-w-0 type-caption wrap-break-word">
+            <div className="flex items-center gap-3 lg:hidden">
+              {back && (
+                <Link
+                  to={back.to}
+                  aria-label={back.label}
+                  className="flex size-(--control) shrink-0 items-center justify-center rounded-full bg-card text-card-foreground hover:bg-accent focus-visible:outline-sidebar-ring"
+                >
+                  <ArrowLeft className="size-5" aria-hidden />
+                </Link>
+              )}
+              <p className="min-w-0 grow type-caption wrap-break-word">
                 {clinic.name}
               </p>
               {user && <StaffAccountMenu user={user} role={clinic.role} />}

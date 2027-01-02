@@ -15,7 +15,8 @@ import { apiGet, apiPost } from "@/lib/api-client"
 /** How often to look for changes by colleagues and the doctor. */
 const REFRESH_MS = 15_000
 
-const queueKey = (clinicId: string) => ["clinic", clinicId, "queue"]
+/** Also for other changes that move the queue. */
+export const queueKey = (clinicId: string) => ["clinic", clinicId, "queue"]
 
 /** Today's queue of one session. Without a session, the server chooses it. */
 export function useClinicQueue(clinicId: string, sessionId: string | null) {

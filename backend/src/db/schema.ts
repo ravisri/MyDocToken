@@ -217,6 +217,9 @@ export const queueStatusEnum = pgEnum("queue_status", [
   "DONE",
 ])
 
+/** How the clinic got the fee. */
+export const paymentMethodEnum = pgEnum("payment_method", ["CASH", "UPI"])
+
 /** One token in one session. Which of them take a seat: see modules/bookings/seats.ts. */
 export const bookings = pgTable(
   "bookings",
@@ -254,6 +257,8 @@ export const bookings = pgTable(
     note: text("note"),
     // When the clinic got the fee. Empty while it is due.
     paidAt: timestamp("paid_at", { withTimezone: true }),
+    // Set together with paidAt.
+    paidWith: paymentMethodEnum("paid_with"),
     // Where the patient stands on the day. Says something only for a confirmed booking.
     queueStatus: queueStatusEnum("queue_status").notNull().default("NOT_ARRIVED"),
     // How many others are called first, after coming back. See modules/queue/queue-order.ts.

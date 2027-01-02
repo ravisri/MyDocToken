@@ -25,6 +25,7 @@ import {
   type PersonKey,
 } from "@/components/app/PersonPicker"
 import { ProblemPicker } from "@/components/app/ProblemPicker"
+import { isAge } from "@/lib/age"
 import { toSessionPath } from "@/lib/booking-choice"
 import { formatFee, getBookingRows } from "@/lib/booking-rows"
 import { isFailed } from "@/lib/is-failed"
@@ -37,8 +38,6 @@ import {
   type PatientDetailsText,
 } from "@/pages/patient-details-text"
 import { useLanguageStore } from "@/stores/language-store"
-
-const MAX_AGE = 120
 
 const relationIds: Relation[] = [
   "MOTHER",
@@ -460,9 +459,7 @@ function getErrors(
 ): Partial<Fields> {
   const errors: Partial<Fields> = {}
   if (!name.trim()) errors.name = text.nameError
-  if (!/^\d{1,3}$/.test(age.trim()) || Number(age) > MAX_AGE) {
-    errors.age = text.ageError
-  }
+  if (!isAge(age)) errors.age = text.ageError
   if (!isMobileNumber(toPhoneDigits(phone))) errors.phone = text.phoneError
   return errors
 }

@@ -12,6 +12,7 @@ export type ApiErrorCode =
   | "IMAGE_NOT_VALID"
   | "ALREADY_REVIEWED"
   | "QUEUE_CHANGED"
+  | "ALREADY_IN_QUEUE"
   | "SERVICE_UNAVAILABLE"
   | "INTERNAL"
 
