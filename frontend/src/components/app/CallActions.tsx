@@ -80,7 +80,7 @@ export function CallActions({
         >
           <ArrowRight className="size-6" aria-hidden />
           <span className="flex min-w-0 flex-col items-center leading-tight">
-            <span className="text-xl">{text.nextPatient}</span>
+            <span className="text-xl/[1.3]">{text.nextPatient}</span>
             <span className="type-caption wrap-anywhere">
               {current
                 ? text.finishAndCall(
@@ -135,7 +135,8 @@ export function CallActions({
   )
 }
 
-const mainClass = "h-auto min-h-(--control-lg) w-full py-2 whitespace-normal"
+const mainClass =
+  "h-auto min-h-(--control-lg) w-full border-0 py-2 whitespace-normal"
 
 type SmallActionProps = {
   ref?: Ref<HTMLButtonElement>

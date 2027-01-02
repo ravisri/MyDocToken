@@ -94,6 +94,8 @@ They have no passwords. Set `DEV_SIGN_IN_ENABLED=true` in `backend/.env`, run th
 | Doctor | Dr. Imran Khan | doctor@example.com | Their own queue |
 | Clinic owner | Sample Owner | owner@example.com | Today’s queue, until the owner pages are built |
 
+To see a full queue on the doctor's page, run `npm run db:demo-queue` in `backend/`. It lists what it would change in today's session of Dr. Imran Khan. `npm run db:demo-queue -- --yes` makes the change, and can be repeated. Bookings of real accounts stay, but one who is with the doctor goes back to "checked in". Emergencies without a token are cancelled.
+
 The staff work at Little Stars Clinic, which has payments to check. A super admin account comes with the first admin page (A2): that role does not exist yet.
 
 ## Change the database

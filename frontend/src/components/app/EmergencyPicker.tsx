@@ -100,7 +100,7 @@ function PickButton({ isLocked, onClick, children }: PickButtonProps) {
       type="button"
       disabled={isLocked}
       onClick={onClick}
-      className="flex min-h-(--control-lg) w-full items-center gap-3 rounded-lg border bg-card px-4 py-3 text-left text-card-foreground hover:bg-accent disabled:text-muted-foreground"
+      className="flex min-h-(--control-lg) w-full items-center gap-3 rounded-lg border bg-card px-4 py-3.5 text-left text-card-foreground hover:bg-accent disabled:text-muted-foreground"
     >
       {children}
       <ChevronRight className="size-5 shrink-0" aria-hidden />

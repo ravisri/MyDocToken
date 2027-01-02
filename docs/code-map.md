@@ -91,6 +91,7 @@ Not listed means not built. New routes go in `frontend/src/router.tsx`, inside `
 - `lib/`: `app-error` (`AppError`), `india-time` (`getIndiaNow`, `addDays`, `toIndiaDate`), `undo` (`canStillUndo`), `patient-fields` (checks name, age and phone)
 - `middleware/errors.ts`: turns errors into responses
 - `db/add-staff.ts`: `npm run staff:add` gives someone a role at a clinic, and links a doctor to their account
-- `db/schema.ts`: `users`, `loginSessions`, `clinics`, `clinicMembers`, `doctors`, `sessions`, `feedback`, `familyMembers`, `bookings`, `bookingEvents` (what staff did, by `kind`), `paymentProofs`, `paymentScreenshots`; sample data in `db/seed.ts`
+- `db/schema.ts`: `users`, `loginSessions`, `clinics`, `clinicMembers`, `doctors`, `sessions`, `feedback`, `familyMembers`, `bookings`, `bookingEvents` (what staff did, by `kind`), `paymentProofs`, `paymentScreenshots`; sample data in `db/seed.ts`, its people in `db/sample-queue.ts`
+- `db/demo-queue.ts`: `npm run db:demo-queue` puts today's queue of the sample doctor back to the start, to show D1
 
 Types used by both sides: `shared/` (`api-error`, `auth`, `bookings`, `clinic-bookings`, `doctor-queue`, `doctors`, `family`, `health`, `payment-checks`, `queue`, `undo`, `walk-ins`).

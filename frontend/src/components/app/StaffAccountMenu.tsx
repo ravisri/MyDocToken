@@ -26,7 +26,7 @@ export function StaffAccountMenu({ user, role }: StaffAccountProps) {
         // The browser opens it, and closes it with Escape or a tap outside.
         popoverTarget={menuId}
         aria-label={`${text.account}: ${user.name}, ${text.roles[role]}`}
-        className="flex size-(--control) shrink-0 items-center justify-center rounded-full focus-visible:outline-sidebar-ring"
+        className="-mr-1 flex size-(--control) shrink-0 items-center justify-center rounded-full focus-visible:outline-sidebar-ring"
       >
         <Initial name={user.name} />
       </button>

@@ -54,12 +54,19 @@ export function StaffLayout({
   children,
 }: StaffLayoutProps) {
   const { data: user } = useCurrentUser()
+  // In the design of D1, the coloured area on phones is 4px taller than on R1.
+  const isDoctorQueue = page === "doctorQueue"
 
   return (
     <div className="lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
       <SideMenu clinic={clinic} page={page} counts={counts} />
       <div className="flex min-h-svh min-w-0 flex-col">
-        <header className="rounded-b-xl bg-sidebar px-4 pt-3 pb-18 text-sidebar-accent-foreground lg:rounded-none lg:bg-transparent lg:px-8 lg:pt-6 lg:pb-0 lg:text-foreground">
+        <header
+          className={cn(
+            "rounded-b-xl bg-sidebar px-4 pt-3 text-sidebar-accent-foreground lg:rounded-none lg:bg-transparent lg:px-8 lg:pt-6 lg:pb-0 lg:text-foreground",
+            isDoctorQueue ? "pb-19" : "pb-18"
+          )}
+        >
           <div className="mx-auto max-w-xl lg:mx-0 lg:flex lg:max-w-none lg:items-center lg:justify-between lg:gap-4">
             <div className="flex items-center gap-3 lg:hidden">
               {back && (
@@ -97,7 +104,12 @@ export function StaffLayout({
           </div>
         </header>
         {/* Below desktop: moves up, so the first card covers the lower part of the colour. */}
-        <div className="relative mx-auto -mt-14 w-full max-w-xl grow px-4 pb-6 lg:static lg:mx-0 lg:mt-0 lg:max-w-none lg:px-8 lg:pt-6">
+        <div
+          className={cn(
+            "relative mx-auto w-full max-w-xl grow px-4 pb-6 lg:static lg:mx-0 lg:mt-0 lg:max-w-none lg:px-8 lg:pt-6",
+            isDoctorQueue ? "-mt-15" : "-mt-14"
+          )}
+        >
           {children}
         </div>
         {/* index.css looks for data-bottom-bars, to keep focused fields above this block. */}

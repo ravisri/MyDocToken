@@ -50,12 +50,12 @@ export function CurrentPatientCard({
   ]
 
   return (
-    <div className="overflow-hidden rounded-xl border bg-card text-card-foreground lg:grid lg:grid-cols-[minmax(9.5rem,1fr)_minmax(0,2fr)]">
-      <div className="flex flex-col justify-center bg-turn px-4 pt-3 pb-4 text-center text-turn-foreground lg:py-6">
+    <div className="overflow-hidden rounded-xl border bg-card text-card-foreground lg:flex">
+      <div className="flex flex-col justify-center bg-turn px-4 pt-3 pb-4 text-center text-turn-foreground lg:flex-[1_1_182px] lg:py-6">
         <p className="type-label">{text.withYou}</p>
         <p className="type-token tabular-nums">{formatToken(token)}</p>
       </div>
-      <div className="flex flex-col gap-3 p-4 lg:p-6">
+      <div className="flex min-w-0 flex-col gap-3 p-4 lg:flex-[2_1_260px] lg:p-6">
         <div>
           <h2 className="type-heading wrap-break-word lg:type-title">
             {getQueueName(patient, text)}
@@ -67,7 +67,7 @@ export function CurrentPatientCard({
           )}
         </div>
         {isEmergency && (
-          <p>
+          <p className="flex">
             <CallChip look="emergency">{text.emergency}</CallChip>
           </p>
         )}

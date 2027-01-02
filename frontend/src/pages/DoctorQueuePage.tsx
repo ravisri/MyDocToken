@@ -4,6 +4,7 @@ import type {
   CallRequest,
   DoctorQueueResponse,
 } from "@shared/doctor-queue"
+import { cn } from "cn"
 import { useSearchParams } from "react-router-dom"
 
 import { useCallPatient, useDoctorQueue } from "@/api/doctor-queue"
@@ -208,8 +209,8 @@ export function DoctorQueuePage() {
         {isSwitching ? (
           <LoadingQueue text={text} />
         ) : (
-          <div className="flex flex-col gap-4 min-[1085px]:grid min-[1085px]:grid-cols-[3fr_2fr] min-[1085px]:items-start min-[1085px]:gap-6">
-            <div className="flex min-w-0 flex-col gap-4">
+          <div className="flex flex-col gap-4 min-[1085px]:flex-row min-[1085px]:items-start min-[1085px]:gap-6">
+            <div className="flex min-w-0 flex-col gap-4 min-[1085px]:flex-[3_1_440px]">
               <section
                 ref={currentRef}
                 tabIndex={-1}
@@ -233,11 +234,10 @@ export function DoctorQueuePage() {
             </div>
             <div
               // On phones the list of the emergency needs the space.
-              className={
-                isAsking
-                  ? "hidden min-w-0 flex-col gap-4 lg:flex"
-                  : "flex min-w-0 flex-col gap-4"
-              }
+              className={cn(
+                "min-w-0 flex-col gap-4 min-[1085px]:flex-[2_1_300px] lg:flex",
+                isAsking ? "hidden" : "flex"
+              )}
             >
               <WaitingCard patients={queue.waiting} text={text} />
               <SkippedCard patients={queue.skipped} text={text} />

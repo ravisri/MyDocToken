@@ -9,6 +9,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx src/db/seed.ts",
+    "db:demo-queue": "tsx src/db/demo-queue.ts",
     "staff:add": "tsx src/db/add-staff.ts"
   },
   "keywords": [],

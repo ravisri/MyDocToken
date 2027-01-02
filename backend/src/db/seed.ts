@@ -19,6 +19,7 @@ import {
   sessions,
   users,
 } from "./schema.js"
+import { ONLINE_PATIENT_ID, SAMPLE_PHONE, sampleQueue } from "./sample-queue.js"
 
 const DAYS = 14
 const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6]
@@ -26,17 +27,13 @@ const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6]
 // Fixed IDs let a second run recognise the rows it already added.
 const clinicId = (n: number) => `00000000-0000-4000-8000-00000000010${n}`
 const doctorId = (n: number) => `00000000-0000-4000-8000-00000000020${n}`
-// Owns the sample bookings made online. Nobody can sign in as this person, so no sample
-// account has a Home full of bookings.
-const ONLINE_PATIENT_ID = "00000000-0000-4000-8000-000000000499"
 const reviewId = (n: number) => `00000000-0000-4000-8000-${String(300 + n).padStart(12, "0")}`
 
 const morning = { type: "MORNING", startTime: "09:00", endTime: "12:00" } as const
 const evening = { type: "EVENING", startTime: "17:00", endTime: "20:00" } as const
 const lateEvening = { type: "EVENING", startTime: "18:00", endTime: "21:00" } as const
 
-// The phone number and the UPI IDs are not real, so nobody calls or pays them by mistake.
-const SAMPLE_PHONE = "0000000000"
+// The UPI IDs are not real, so nobody pays them by mistake.
 const sampleClinics: (typeof clinics.$inferInsert & { id: string })[] = [
   { id: clinicId(1), name: "Sri Sai Clinic", address: "Main Road", area: "Hanamkonda", city: "Warangal", latitude: 18.0072, longitude: 79.5584, paymentMode: "CLINIC", phone: SAMPLE_PHONE },
   { id: clinicId(2), name: "Little Stars Clinic", address: "Nakkalagutta", area: "Hanamkonda", city: "Warangal", latitude: 18.0136, longitude: 79.5641, paymentMode: "UPI", upiId: "littlestars@example", phone: SAMPLE_PHONE },
@@ -54,33 +51,6 @@ const sampleDoctors = [
   { id: doctorId(5), clinicId: clinicId(4), name: "Dr. Ravi Kumar", specialization: "BONES", fee: 400, sessions: [lateEvening], capacity: 25, weekdays: EVERY_DAY },
   { id: doctorId(6), clinicId: clinicId(5), name: "Dr. Joseph Mathew", specialization: "EYES", fee: 300, sessions: [morning], capacity: 30, weekdays: [1, 4] },
 ] as const
-
-// Doctor 2's patients on R1, from token 1 on. The first ten were already seen.
-type SamplePatient = Partial<Pick<
-  typeof bookings.$inferInsert,
-  "patientName" | "patientAge" | "queueStatus" | "status"
->> & { isWalkIn?: boolean }
-const seen = { queueStatus: "DONE", status: "COMPLETED" } as const
-const sampleQueue: SamplePatient[] = [
-  { patientName: "Arjun Verma", patientAge: 4, ...seen },
-  { patientName: "Sara Thomas", patientAge: 9, ...seen },
-  { patientName: "Nithya Rao", patientAge: 2, ...seen },
-  { patientName: "Kabir Singh", patientAge: 7, ...seen },
-  { patientName: "Anika Shah", patientAge: 5, ...seen },
-  { patientName: "Rahul Goud", patientAge: 10, ...seen },
-  { patientName: "Zoya Ali", patientAge: 3, ...seen },
-  { patientName: "Tejas Naidu", patientAge: 8, ...seen },
-  { patientName: "Pooja Iyer", patientAge: 6, ...seen },
-  { patientName: "Varun Das", patientAge: 1, ...seen },
-  { patientName: "Nikhil Jain", patientAge: 8, queueStatus: "SKIPPED" },
-  { patientName: "Sana Sheikh", patientAge: 7, queueStatus: "WITH_DOCTOR" },
-  { patientName: "Rohan Das", patientAge: 5, queueStatus: "CHECKED_IN" },
-  { patientName: "Diya Patel", patientAge: 3 },
-  { patientName: "Vivaan Rao", patientAge: 9, queueStatus: "CHECKED_IN", isWalkIn: true },
-  { patientName: "Isha Nair", patientAge: 6 },
-  { patientName: "Charan Teja", patientAge: 4 },
-  { patientName: "Myra Khan", patientAge: 11 },
-]
 
 type SampleReview = {
   doctor: number
@@ -265,7 +235,7 @@ async function seed() {
           ...patient,
           ...(patient.patientName && {
             patientPhone: SAMPLE_PHONE,
-            problems: isWalkIn ? [] : ["FEVER" as const],
+            problems: patient.problems ?? (isWalkIn ? [] : ["FEVER" as const]),
           }),
           ...(!isConfirmed && {
             patientName: samplePayments[index - confirmed]?.patientName,
