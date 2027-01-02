@@ -1,5 +1,5 @@
 import { cn } from "cn"
-import { LogOut } from "lucide-react"
+import { LoaderCircle, LogOut } from "lucide-react"
 
 import { useCurrentUser, useSignOut } from "@/api/auth"
 import { AppButton } from "@/components/app/AppButton"
@@ -36,9 +36,17 @@ export function LogoutButton({
           className
         )}
       >
-        <LogOut className="size-5" aria-hidden />
+        {/* Logging out can take a few seconds, and small screens show only the icon. */}
+        {signOut.isPending ? (
+          <LoaderCircle
+            className="size-5 animate-spin motion-reduce:animate-none"
+            aria-hidden
+          />
+        ) : (
+          <LogOut className="size-5" aria-hidden />
+        )}
         <span className={cn(!hasLabel && "sr-only lg:not-sr-only")}>
-          {text.logout}
+          {signOut.isPending ? text.loggingOut : text.logout}
         </span>
       </AppButton>
       {signOut.isError && (

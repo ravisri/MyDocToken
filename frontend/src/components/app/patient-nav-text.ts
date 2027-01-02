@@ -10,6 +10,7 @@ const en = {
   privacy: "Privacy and terms",
   changeTheme: "Change light or dark theme",
   logout: "Log out",
+  loggingOut: "Logging out…",
   logoutFailed: "Could not log out. Check your internet and try again.",
 }
 
@@ -26,6 +27,7 @@ export const patientNavText: Record<Language, typeof en> = {
     privacy: "గోప్యత, నిబంధనలు",
     changeTheme: "లైట్ లేదా డార్క్ థీమ్ మార్చండి",
     logout: "లాగ్ అవుట్",
+    loggingOut: "లాగ్ అవుట్ అవుతోంది…",
     logoutFailed: "లాగ్ అవుట్ కాలేదు. మీ ఇంటర్నెట్ చూసుకుని మళ్లీ ప్రయత్నించండి.",
   },
 }
