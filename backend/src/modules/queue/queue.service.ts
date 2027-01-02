@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, type SQL } from "drizzle-orm"
 import {
   TURNS_AFTER_RETURN,
   type ClinicQueueResponse,
@@ -22,17 +22,14 @@ const actions: Record<QueueAction, { from: QueueStatus[]; to: QueueStatus; turns
   return: { from: ["SKIPPED"], to: "RETURNED", turnsToWait: TURNS_AFTER_RETURN },
 }
 
-/** Today's queue of one session. */
-export async function getClinicQueue(
-  clinicId: string,
-  requestedId: string | undefined
-): Promise<ClinicQueueResponse> {
+/** Today's sessions of a clinic, or of one of its doctors. The earliest first. */
+export async function findTodaysSessions(where: SQL | undefined, requestedId: string | undefined) {
   const now = getIndiaNow()
   const today = await db
     .select({ session: sessions, doctorName: doctors.name })
     .from(sessions)
     .innerJoin(doctors, eq(doctors.id, sessions.doctorId))
-    .where(and(eq(doctors.clinicId, clinicId), eq(sessions.date, now.date)))
+    .where(and(where, eq(sessions.date, now.date)))
     .orderBy(asc(sessions.startTime), asc(doctors.name), asc(sessions.id))
 
   const chosen = requestedId
@@ -43,22 +40,6 @@ export async function getClinicQueue(
   if (requestedId && !chosen) {
     throw new AppError(404, "NOT_FOUND", "This session is not today")
   }
-
-  const rows = chosen
-    ? await db
-        .select()
-        .from(bookings)
-        .where(
-          and(
-            eq(bookings.sessionId, chosen.session.id),
-            inArray(bookings.status, ["CONFIRMED", "COMPLETED"])
-          )
-        )
-    : []
-  const isSeen = (row: BookingRow) => row.status === "COMPLETED" || row.queueStatus === "DONE"
-  const active = rows.filter((row) => !isSeen(row))
-  const callingOrder = getCallingOrder(active)
-
   return {
     sessions: today.map(({ session, doctorName }) => ({
       id: session.id,
@@ -68,12 +49,48 @@ export async function getClinicQueue(
       end: session.endTime.slice(0, 5),
     })),
     sessionId: chosen?.session.id ?? null,
+  }
+}
+
+/** The patients of a session who have a token, and those who were already seen. */
+export async function findQueue(sessionId: string, database: Pick<typeof db, "select"> = db) {
+  const rows = await database
+    .select()
+    .from(bookings)
+    .where(
+      and(
+        eq(bookings.sessionId, sessionId),
+        inArray(bookings.status, ["CONFIRMED", "COMPLETED"])
+      )
+    )
+  const active = rows.filter(
+    ({ status, queueStatus }) => status !== "COMPLETED" && queueStatus !== "DONE"
+  )
+  return { active, seen: rows.filter((row) => !active.includes(row)) }
+}
+
+/** Today's queue of one session. */
+export async function getClinicQueue(
+  clinicId: string,
+  requestedId: string | undefined
+): Promise<ClinicQueueResponse> {
+  const today = await findTodaysSessions(eq(doctors.clinicId, clinicId), requestedId)
+  const { active, seen } = today.sessionId
+    ? await findQueue(today.sessionId)
+    : { active: [], seen: [] }
+  const callingOrder = getCallingOrder(active)
+
+  return {
+    ...today,
     patients: getListOrder(active).map((row) => toPatient(row, callingOrder.indexOf(row))),
     nextToken: callingOrder[0]?.tokenNumber ?? null,
+    withoutDetails: seen
+      .filter(({ tokenNumber, patientName }) => tokenNumber < 0 && patientName === null)
+      .map(({ id, tokenNumber }) => ({ bookingId: id, token: tokenNumber, name: null })),
     counts: {
       waiting: callingOrder.length,
       notArrived: active.filter(({ queueStatus }) => queueStatus === "NOT_ARRIVED").length,
-      seen: rows.length - active.length,
+      seen: seen.length,
     },
     serverNow: new Date().toISOString(),
   }
@@ -86,7 +103,7 @@ function toPatient(row: BookingRow, callingIndex: number): QueuePatient {
     name: row.patientName,
     age: row.patientAge,
     isWalkIn: row.userId === null,
-    // getClinicQueue() has already left out the ones who are done.
+    // findQueue() has already left out the ones who are done.
     status: row.queueStatus as QueuePatient["status"],
     estimatedAt: row.estimatedAt.toISOString(),
     feeDue: row.paidAt === null ? row.fee : null,
@@ -128,7 +145,13 @@ export async function undoQueueChange(clinicId: string, bookingId: string): Prom
       .where(and(eq(bookingEvents.bookingId, bookingId), eq(bookingEvents.kind, "QUEUE")))
       .orderBy(desc(bookingEvents.createdAt))
       .limit(1)
-    if (!last || last.toStatus !== booking.queueStatus || !canStillUndo(last.createdAt)) {
+    if (
+      !last ||
+      // The doctor did this, and it changed other patients too. Only the doctor takes it back.
+      last.callId !== null ||
+      last.toStatus !== booking.queueStatus ||
+      !canStillUndo(last.createdAt)
+    ) {
       throw queueChanged()
     }
     await tx
@@ -150,6 +173,6 @@ async function lockTodaysBooking(tx: Transaction, clinicId: string, bookingId: s
   return booking
 }
 
-function queueChanged() {
+export function queueChanged() {
   return new AppError(409, "QUEUE_CHANGED", "This patient's place in the queue has changed")
 }

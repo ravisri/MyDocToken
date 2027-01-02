@@ -3,6 +3,7 @@ import { cn } from "cn"
 import { Check, Undo2, type LucideIcon } from "lucide-react"
 
 import { AppButton } from "@/components/app/AppButton"
+import { formatToken } from "@/lib/format-token"
 import type { TodayQueueText } from "@/pages/today-queue-text"
 
 /** What the reception can do next. Someone marked as a no-show can still arrive late. */
@@ -45,7 +46,7 @@ export function QueueActions({
           <AppButton
             key={action}
             variant={action === "no-show" ? "ghost" : "secondary"}
-            aria-label={`${text.actions[action]}: ${patient.token}, ${patient.name ?? text.noName}`}
+            aria-label={`${text.actions[action]}: ${formatToken(patient.token)}, ${patient.name ?? text.noName}`}
             // Not "disabled": that would take the focus away for a moment.
             aria-disabled={isLocked}
             onClick={() => {

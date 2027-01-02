@@ -11,11 +11,11 @@ import {
   QueueStatusChip,
 } from "@/components/app/QueueChips"
 import { buttonVariants } from "@/components/ui/button"
+import { formatProblems } from "@/lib/format-problems"
 import { formatDay, formatTimeRange } from "@/lib/format-session"
 import { getInitial } from "@/lib/get-initial"
 import { formatPhone } from "@/lib/phone"
 import type { BookingDetailsText } from "@/pages/booking-details-text"
-import { patientDetailsText } from "@/pages/patient-details-text"
 import { todayQueueText } from "@/pages/today-queue-text"
 import { useLanguageStore } from "@/stores/language-store"
 
@@ -34,7 +34,6 @@ export function ClinicPatientCard({
   const language = useLanguageStore((state) => state.language)
   const queueText = todayQueueText[language]
   const { patient, problems, session, serverDate } = booking
-  const problemNames = patientDetailsText[language].problem
 
   const rows = [
     {
@@ -43,7 +42,7 @@ export function ClinicPatientCard({
     },
     {
       label: text.problem,
-      value: problems.map((problem) => problemNames[problem]).join(", "),
+      value: formatProblems(problems, language),
     },
     { label: text.doctor, value: booking.doctorName },
     {

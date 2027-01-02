@@ -31,6 +31,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { ApiError } from "@/lib/api-client"
 import { formatFee } from "@/lib/booking-rows"
 import { formatClock, formatDay } from "@/lib/format-session"
+import { formatToken } from "@/lib/format-token"
 import { isFailed } from "@/lib/is-failed"
 import {
   RECEPTION_PATH,
@@ -257,7 +258,7 @@ function BookingDetails({ bookingId }: { bookingId: string }) {
               message={
                 done.type === "PAID"
                   ? text.markedPaid(formatFee(fee))
-                  : text.tokenCancelled(token)
+                  : text.tokenCancelled(formatToken(token))
               }
               undoLabel={text.undo}
               isUndoing={change.isPending}

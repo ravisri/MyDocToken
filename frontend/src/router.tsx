@@ -7,6 +7,8 @@ import {
 import { RequireSignIn } from "@/components/app/RequireSignIn"
 import { RequireStaff } from "@/components/app/RequireStaff"
 import {
+  DOCTOR_QUEUE_PATH,
+  doctorRoles,
   PAYMENT_CHECKS_PATH,
   RECEPTION_PATH,
   receptionRoles,
@@ -16,6 +18,7 @@ import {
 import { BookingDetailsPage } from "@/pages/BookingDetailsPage"
 import { BookingPage } from "@/pages/BookingPage"
 import { DoctorProfilePage } from "@/pages/DoctorProfilePage"
+import { DoctorQueuePage } from "@/pages/DoctorQueuePage"
 import { DoctorsPage } from "@/pages/DoctorsPage"
 import { HomePage } from "@/pages/HomePage"
 import { NotFoundPage } from "@/pages/NotFoundPage"
@@ -73,6 +76,12 @@ export const router = createBrowserRouter([
                 path: toBookingPage(":bookingId"),
                 element: <BookingDetailsPage />,
               },
+            ],
+          },
+          {
+            element: <RequireStaff roles={doctorRoles} />,
+            children: [
+              { path: DOCTOR_QUEUE_PATH, element: <DoctorQueuePage /> },
             ],
           },
         ],

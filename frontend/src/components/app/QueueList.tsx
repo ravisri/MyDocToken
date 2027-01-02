@@ -7,6 +7,7 @@ import {
 } from "@/components/app/QueueActions"
 import { FeeDueChip, QueueStatusChip } from "@/components/app/QueueChips"
 import { formatShortClock } from "@/lib/format-session"
+import { formatToken } from "@/lib/format-token"
 import type { TodayQueueText } from "@/pages/today-queue-text"
 import { useLanguageStore, type Language } from "@/stores/language-store"
 
@@ -31,7 +32,7 @@ export function QueueList({ patients, ...actionProps }: QueueListProps) {
           <div className="flex items-center gap-3">
             <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-secondary type-heading text-secondary-foreground tabular-nums">
               <span className="sr-only">{text.columns.token} </span>
-              {patient.token}
+              {formatToken(patient.token)}
             </span>
             <div className="min-w-0 flex-1">
               <PatientLink patient={patient} text={text} />

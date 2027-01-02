@@ -1,5 +1,7 @@
 import type { ReactNode } from "react"
 
+import { formatToken } from "@/lib/format-token"
+
 type TokenTicketProps = {
   /** Above the number, such as "Next token". */
   label: string
@@ -27,7 +29,7 @@ export function TokenTicket({
     >
       <div className="flex flex-col justify-center border-r-2 border-dashed border-turn-foreground bg-turn px-2 py-4 text-center text-turn-foreground">
         <p className="type-caption">{label}</p>
-        <p className="type-number tabular-nums">{token}</p>
+        <p className="type-number tabular-nums">{formatToken(token)}</p>
       </div>
       <div className="flex flex-col justify-center bg-card py-4 pr-4 pl-5 text-card-foreground">
         {children}

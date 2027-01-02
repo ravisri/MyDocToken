@@ -1,5 +1,7 @@
 import type { QueuePatient } from "@shared/queue"
 
+import { formatToken } from "@/lib/format-token"
+
 export const queueFilters = ["all", "notArrived", "waiting", "skipped"] as const
 export type QueueFilterName = (typeof queueFilters)[number]
 
@@ -14,7 +16,7 @@ export function filterQueue(
     (patient) =>
       isInFilter(patient, filter) &&
       (words === "" ||
-        String(patient.token) === words ||
+        formatToken(patient.token).toLowerCase() === words ||
         patient.name?.toLowerCase().includes(words))
   )
 }

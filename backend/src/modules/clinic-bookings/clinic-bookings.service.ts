@@ -221,12 +221,18 @@ function getVisibleStatus({ status }: BookingRow): ClinicBooking["status"] {
   throw notFound()
 }
 
-function canEdit({ status, queueStatus }: BookingRow, { date }: Session): boolean {
+function canEdit(booking: BookingRow, session: Session): boolean {
+  // An emergency went in without a name. The reception often adds it after the visit.
+  if (booking.status === "COMPLETED" && booking.patientName === null) return true
+  return isStillComing(booking, session)
+}
+
+function isStillComing({ status, queueStatus }: BookingRow, { date }: Session): boolean {
   return status === "CONFIRMED" && queueStatus !== "DONE" && date >= getIndiaNow().date
 }
 
 function canCancel(booking: BookingRow, session: Session): boolean {
-  return canEdit(booking, session) && booking.queueStatus !== "WITH_DOCTOR"
+  return isStillComing(booking, session) && booking.queueStatus !== "WITH_DOCTOR"
 }
 
 async function addEvent(
@@ -262,6 +268,7 @@ async function getHistory(booking: BookingRow): Promise<BookingHistoryItem[]> {
       .select({
         kind: bookingEvents.kind,
         toStatus: bookingEvents.toStatus,
+        callId: bookingEvents.callId,
         createdAt: bookingEvents.createdAt,
         staffName: users.name,
         fromToken: bookingEvents.fromToken,
@@ -300,7 +307,9 @@ async function getHistory(booking: BookingRow): Promise<BookingHistoryItem[]> {
     booking.tokenNumber
 
   const items: BookingHistoryItem[] = []
-  for (const { kind, toStatus, createdAt, staffName, fromToken, fromDate } of events) {
+  for (const { kind, toStatus, callId, createdAt, staffName, fromToken, fromDate } of events) {
+    // Others were called, or an emergency interrupted the visit. That says nothing about them.
+    if (kind === "WAITED" || (callId !== null && toStatus === "CHECKED_IN")) continue
     // The payment comes from the booking, because not every payment has an event.
     if (kind === "PAID") continue
     const type = kind === "QUEUE" ? toStatus : kind

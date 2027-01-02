@@ -4,10 +4,7 @@ import { ArrowLeft } from "lucide-react"
 import { Link } from "react-router-dom"
 
 import { useCurrentUser } from "@/api/auth"
-import {
-  receptionNav,
-  type ReceptionPage,
-} from "@/components/app/reception-nav"
+import { getStaffNav, type StaffPage } from "@/components/app/doctor-nav"
 import { staffNavText } from "@/components/app/staff-nav-text"
 import {
   StaffAccount,
@@ -20,9 +17,9 @@ import { useLanguageStore } from "@/stores/language-store"
 type StaffLayoutProps = {
   clinic: StaffClinic
   /** The menu item to highlight. */
-  page: ReceptionPage
+  page: StaffPage
   /** Things to do on a page, shown in the side menu. 0 shows nothing. */
-  counts?: Partial<Record<ReceptionPage, number>>
+  counts?: Partial<Record<StaffPage, number>>
   /**
    * Phones and tablets: a round link before the clinic name. Desktop: only with desktopLabel,
    * as a link above the title.
@@ -124,6 +121,7 @@ type SideMenuProps = Pick<StaffLayoutProps, "clinic" | "page" | "counts">
 function SideMenu({ clinic, page, counts }: SideMenuProps) {
   const text = staffNavText[useLanguageStore((state) => state.language)]
   const { data: user } = useCurrentUser()
+  const nav = getStaffNav(page)
 
   return (
     <aside className="sticky top-0 hidden h-svh flex-col gap-6 overflow-y-auto bg-sidebar px-4 py-6 text-sidebar-foreground lg:flex">
@@ -133,8 +131,8 @@ function SideMenu({ clinic, page, counts }: SideMenuProps) {
         </p>
         <p className="type-caption wrap-break-word">{clinic.name}</p>
       </div>
-      <nav aria-label={text.menu} className="flex grow flex-col gap-1">
-        {receptionNav.map(({ page: itemPage, to, icon: Icon }) => {
+      <nav aria-label={text[nav.label]} className="flex grow flex-col gap-1">
+        {nav.side.map(({ page: itemPage, to, icon: Icon }) => {
           const isCurrent = itemPage === page
           const count = counts?.[itemPage] ?? 0
           return (

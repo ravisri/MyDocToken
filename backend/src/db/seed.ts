@@ -3,7 +3,7 @@
  * Development only.
  * Run it again when the dates run out: existing rows stay as they are.
  */
-import { and, eq, inArray, notExists, notInArray, sql } from "drizzle-orm"
+import { and, eq, inArray, isNull, notExists, notInArray, sql } from "drizzle-orm"
 import sharp from "sharp"
 import { addDays, getIndiaNow, toIndiaDate } from "../lib/india-time.js"
 import { sampleAccounts } from "../modules/auth/sample-accounts.js"
@@ -196,6 +196,11 @@ async function seed() {
         },
       ])
       .onConflictDoNothing()
+    // Also in a database from an older seed. Keeps a link that someone made with staff:add.
+    await tx
+      .update(doctors)
+      .set({ userId: sampleAccounts.find(({ key }) => key === "doctor")?.id })
+      .where(and(eq(doctors.id, doctorId(2)), isNull(doctors.userId)))
     // All at clinic 2, which has payments to check.
     await tx
       .insert(clinicMembers)

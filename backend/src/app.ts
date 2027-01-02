@@ -6,6 +6,7 @@ import { errorHandler, notFound } from "./middleware/errors.js"
 import { authRoutes } from "./modules/auth/auth.routes.js"
 import { bookingRoutes } from "./modules/bookings/bookings.routes.js"
 import { clinicBookingRoutes } from "./modules/clinic-bookings/clinic-bookings.routes.js"
+import { doctorQueueRoutes } from "./modules/doctor-queue/doctor-queue.routes.js"
 import { doctorRoutes } from "./modules/doctors/doctors.routes.js"
 import { familyRoutes } from "./modules/family/family.routes.js"
 import { healthRoutes } from "./modules/health/health.routes.js"
@@ -40,6 +41,7 @@ app.use("/api/v1", bookingRoutes)
 app.use("/api/v1", paymentRoutes)
 app.use("/api/v1", paymentCheckRoutes)
 app.use("/api/v1", queueRoutes)
+app.use("/api/v1", doctorQueueRoutes)
 app.use("/api/v1", walkInRoutes)
 app.use("/api/v1", clinicBookingRoutes)
 app.use("/api/v1", familyRoutes)

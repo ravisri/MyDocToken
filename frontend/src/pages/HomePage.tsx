@@ -23,11 +23,7 @@ import { TokenToday } from "@/components/app/TokenToday"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getDoctorListPath } from "@/lib/doctor-list-path"
 import { isFailed } from "@/lib/is-failed"
-import {
-  findStaffClinic,
-  RECEPTION_PATH,
-  receptionRoles,
-} from "@/lib/staff-clinic"
+import { findWorkplace } from "@/lib/staff-clinic"
 import { homeText, type HomeText } from "@/pages/home-text"
 import { useLanguageStore } from "@/stores/language-store"
 import { useLocationStore } from "@/stores/location-store"
@@ -84,7 +80,7 @@ export function HomePage() {
           </Hero>
         )}
         <div className="mx-auto flex max-w-300 flex-col gap-8 px-4 py-8 md:gap-12 md:px-6 md:pt-12 md:pb-16">
-          <ReceptionLink text={text} />
+          <WorkLink text={text} />
           {nextBooking && (
             <section className="md:max-w-180">
               <h2 className="mb-3 type-heading">{text.anotherDoctor}</h2>
@@ -263,23 +259,23 @@ function HowItWorks({ text }: { text: HomeText }) {
 }
 
 /** For people who work at a clinic. Everyone else does not see it. */
-function ReceptionLink({ text }: { text: HomeText }) {
+function WorkLink({ text }: { text: HomeText }) {
   const { data: user } = useCurrentUser()
-  const clinic = findStaffClinic(user, receptionRoles)
-  if (!clinic) return null
+  const workplace = findWorkplace(user)
+  if (!workplace) return null
 
   return (
     <Link
-      to={RECEPTION_PATH}
+      to={workplace.path}
       className="flex items-center gap-3 rounded-xl border bg-card p-4 text-card-foreground hover:border-primary md:max-w-180"
     >
       <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-secondary text-secondary-foreground">
         <Hospital className="size-5" aria-hidden />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block type-label">{text.reception}</span>
+        <span className="block type-label">{text[workplace.kind]}</span>
         <span className="block type-caption wrap-break-word text-muted-foreground">
-          {clinic.name}
+          {workplace.clinic.name}
         </span>
       </span>
       <ChevronRight className="size-5 shrink-0" aria-hidden />

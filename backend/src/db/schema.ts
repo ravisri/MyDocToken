@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm"
 import {
+  boolean,
   check,
   customType,
   date,
@@ -102,13 +103,19 @@ export const doctors = pgTable(
     clinicId: uuid("clinic_id")
       .notNull()
       .references(() => clinics.id),
+    // The account the doctor signs in with. Empty until db/add-staff.ts links it.
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
     name: text("name").notNull(),
     specialization: specializationEnum("specialization").notNull(),
     // Whole rupees
     fee: integer("fee").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index("doctors_clinic_id_idx").on(table.clinicId)]
+  (table) => [
+    index("doctors_clinic_id_idx").on(table.clinicId),
+    // One doctor per account at each clinic.
+    unique("doctors_user_clinic_key").on(table.userId, table.clinicId),
+  ]
 )
 
 /** One doctor's morning or evening on one date. Dates and times are India time. */
@@ -235,6 +242,7 @@ export const bookings = pgTable(
       .references(() => sessions.id),
     // Empty for walk-ins.
     userId: uuid("user_id").references(() => users.id),
+    // Below zero for an emergency without a token: -1 is shown as "E1".
     tokenNumber: integer("token_number").notNull(),
     status: bookingStatusEnum("status").notNull(),
     // Copied from the doctor, so a later change does not affect this booking.
@@ -261,7 +269,8 @@ export const bookings = pgTable(
     paidWith: paymentMethodEnum("paid_with"),
     // Where the patient stands on the day. Says something only for a confirmed booking.
     queueStatus: queueStatusEnum("queue_status").notNull().default("NOT_ARRIVED"),
-    // How many others are called first, after coming back. See modules/queue/queue-order.ts.
+    // How many others are called first, after coming back. Below zero: called before everyone else.
+    // See modules/queue/queue-order.ts.
     turnsToWait: integer("turns_to_wait").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -273,6 +282,10 @@ export const bookings = pgTable(
     uniqueIndex("bookings_one_hold_per_user_key")
       .on(table.userId)
       .where(sql`${table.status} = 'HELD'`),
+    // One patient at a time with the doctor.
+    uniqueIndex("bookings_one_with_doctor_key")
+      .on(table.sessionId)
+      .where(sql`${table.queueStatus} = 'WITH_DOCTOR' and ${table.status} = 'CONFIRMED'`),
     check(
       "bookings_hold_expires_check",
       sql`${table.status} <> 'HELD' or ${table.holdExpiresAt} is not null`
@@ -286,6 +299,7 @@ export const bookingEventKindEnum = pgEnum("booking_event_kind", [
   "EDITED",
   "CANCELLED",
   "MOVED",
+  "WAITED",
 ])
 
 /** What staff did with a booking, and who. "Undo" reads the last one of its kind. */
@@ -297,19 +311,26 @@ export const bookingEvents = pgTable(
       .notNull()
       .references(() => bookings.id),
     kind: bookingEventKindEnum("kind").notNull().default("QUEUE"),
-    // QUEUE and MOVED change the patient's place. For any other kind both are the same.
+    // QUEUE and MOVED change the patient's place. For any other kind both are the same. WAITED:
+    // the doctor called someone else, so there is one turn less to wait.
     fromStatus: queueStatusEnum("from_status").notNull(),
     toStatus: queueStatusEnum("to_status").notNull(),
     fromTurnsToWait: integer("from_turns_to_wait").notNull(),
     // Only for MOVED: where the booking was. That token is never given again, see seats.ts.
     fromSessionId: uuid("from_session_id").references(() => sessions.id),
     fromToken: integer("from_token"),
+    // Only for a button of the doctor: the same for everyone it changed, so "Undo" takes back
+    // all of it.
+    callId: uuid("call_id"),
+    // The doctor called this patient before the others.
+    isEmergency: boolean("is_emergency").notNull().default(false),
     staffId: uuid("staff_id").references(() => users.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     index("booking_events_booking_id_idx").on(table.bookingId),
     index("booking_events_from_session_id_idx").on(table.fromSessionId),
+    index("booking_events_call_id_idx").on(table.callId),
   ]
 )
 

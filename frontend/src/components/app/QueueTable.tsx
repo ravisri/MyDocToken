@@ -8,6 +8,7 @@ import {
 } from "@/components/app/QueueActions"
 import { FeeDueChip, QueueStatusChip } from "@/components/app/QueueChips"
 import { formatShortClock } from "@/lib/format-session"
+import { formatToken } from "@/lib/format-token"
 import type { TodayQueueText } from "@/pages/today-queue-text"
 import { useLanguageStore, type Language } from "@/stores/language-store"
 
@@ -66,7 +67,7 @@ export function QueueTable({ patients, ...actionProps }: QueueTableProps) {
                 )}
               >
                 <td className={cn(cellClass, "type-heading tabular-nums")}>
-                  {patient.token}
+                  {formatToken(patient.token)}
                 </td>
                 <th scope="row" className={cellClass}>
                   <PatientLink patient={patient} text={text} />

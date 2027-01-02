@@ -17,13 +17,13 @@ import {
 export type ReceptionPage =
   "queue" | "payments" | "walkIn" | "refunds" | "unavailable"
 
-type NavItem = { page: ReceptionPage; to: string; icon: LucideIcon }
+export type NavItem<Page> = { page: Page; to: string; icon: LucideIcon }
 
 /**
  * Side menu on desktop. Words are in staff-nav-text. Pages that are not built yet open the
  * "not ready yet" page, as in the patient menus.
  */
-export const receptionNav: NavItem[] = [
+export const receptionNav: NavItem<ReceptionPage>[] = [
   { page: "queue", to: RECEPTION_PATH, icon: ListOrdered },
   { page: "payments", to: PAYMENT_CHECKS_PATH, icon: IndianRupee },
   { page: "walkIn", to: WALK_IN_PATH, icon: UserPlus },
@@ -32,7 +32,7 @@ export const receptionNav: NavItem[] = [
 ]
 
 /** Bottom menu on phones. "More" opens the refunds, as in the design. */
-export const receptionPhoneNav: NavItem[] = [
+export const receptionPhoneNav: NavItem<ReceptionPage>[] = [
   { page: "queue", to: RECEPTION_PATH, icon: ListOrdered },
   { page: "payments", to: PAYMENT_CHECKS_PATH, icon: IndianRupee },
   { page: "walkIn", to: WALK_IN_PATH, icon: UserPlus },

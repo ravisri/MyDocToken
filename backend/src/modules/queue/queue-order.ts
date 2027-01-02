@@ -1,5 +1,11 @@
 import type { QueueStatus } from "../../../../shared/queue.js"
 
+/**
+ * turnsToWait of someone who had to leave the room for an emergency. When that happens again
+ * before they are back, the next one gets -2, and goes in before them.
+ */
+export const CALLED_FIRST = -1
+
 type QueueEntry = {
   tokenNumber: number
   queueStatus: QueueStatus
@@ -8,14 +14,15 @@ type QueueEntry = {
 
 /**
  * The patients who are at the clinic, in the order the doctor calls them: by token number, but
- * someone who came back first lets others go. This is the only place for that order.
- * Calling a patient must lower turnsToWait by 1 for everyone else who waits.
+ * someone who came back first lets others go, and anyone below zero goes before everyone. This is the
+ * only place for that order. Calling a patient lowers turnsToWait by 1 for everyone else who came
+ * back, see modules/doctor-queue.
  */
 export function getCallingOrder<Entry extends QueueEntry>(entries: Entry[]): Entry[] {
   const waiting = entries
     .filter(({ queueStatus }) => queueStatus === "CHECKED_IN" || queueStatus === "RETURNED")
     .sort((a, b) => a.turnsToWait - b.turnsToWait || a.tokenNumber - b.tokenNumber)
-  const order = waiting.filter(({ turnsToWait }) => turnsToWait === 0)
+  const order = waiting.filter(({ turnsToWait }) => turnsToWait <= 0)
   for (const entry of waiting) {
     // With fewer people waiting, this puts them at the end.
     if (entry.turnsToWait > 0) order.splice(entry.turnsToWait, 0, entry)

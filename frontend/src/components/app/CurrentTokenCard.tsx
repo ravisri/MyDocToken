@@ -1,6 +1,7 @@
 import type { QueuePatient } from "@shared/queue"
 
 import { PatientLink } from "@/components/app/PatientLink"
+import { formatToken } from "@/lib/format-token"
 import type { TodayQueueText } from "@/pages/today-queue-text"
 
 type CurrentTokenCardProps = {
@@ -21,7 +22,11 @@ export function CurrentTokenCard({
   return (
     <section aria-label={text.currentToken} className={className}>
       <div className="flex h-full items-center gap-4 rounded-xl bg-turn p-4 text-turn-foreground lg:px-6">
-        {current && <p className="type-number tabular-nums">{current.token}</p>}
+        {current && (
+          <p className="type-number tabular-nums">
+            {formatToken(current.token)}
+          </p>
+        )}
         <div className="min-w-0 flex-1">
           {current ? (
             <>
@@ -39,7 +44,7 @@ export function CurrentTokenCard({
         <div className="shrink-0 text-right">
           <p className="type-caption">{text.next}</p>
           <p className="type-heading tabular-nums">
-            {nextToken ?? text.nobodyNext}
+            {nextToken === null ? text.nobodyNext : formatToken(nextToken)}
           </p>
         </div>
       </div>

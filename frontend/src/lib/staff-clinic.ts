@@ -7,10 +7,17 @@ export type StaffClinic = CurrentUser["clinics"][number]
 export const RECEPTION_PATH = "/reception/queue"
 export const PAYMENT_CHECKS_PATH = "/reception/payments"
 export const WALK_IN_PATH = "/reception/walk-in"
+/** Opens after sign-in for doctors. */
+export const DOCTOR_QUEUE_PATH = "/doctor/queue"
 
 /** R4 */
 export function toBookingPage(bookingId: string) {
   return `/reception/bookings/${bookingId}`
+}
+
+/** D2 */
+export function toVisitPage(bookingId: string) {
+  return `/doctor/visits/${bookingId}`
 }
 
 /** R1 or R2 with the same session open. Without a session, the page chooses one. */
@@ -20,6 +27,8 @@ export function toSessionPage(path: string, sessionId: string | undefined) {
 
 /** Owners can do what the reception does. */
 export const receptionRoles: ClinicRole[] = ["RECEPTIONIST", "OWNER"]
+/** Owners who are also doctors come with S2: a person has one role at each clinic. */
+export const doctorRoles: ClinicRole[] = ["DOCTOR"]
 
 /** The first clinic where the user has one of these roles. Choosing between several comes with S2. */
 export function findStaffClinic(
@@ -27,6 +36,27 @@ export function findStaffClinic(
   roles: ClinicRole[]
 ): StaffClinic | undefined {
   return user?.clinics.find(({ role }) => roles.includes(role))
+}
+
+/** Where people who work at a clinic start. undefined for everyone else. */
+export function findWorkplace(user: CurrentUser | null | undefined) {
+  const reception = findStaffClinic(user, receptionRoles)
+  if (reception) {
+    return {
+      kind: "reception",
+      path: RECEPTION_PATH,
+      clinic: reception,
+    } as const
+  }
+  const practice = findStaffClinic(user, doctorRoles)
+  if (practice) {
+    return {
+      kind: "doctor",
+      path: DOCTOR_QUEUE_PATH,
+      clinic: practice,
+    } as const
+  }
+  return undefined
 }
 
 /** The clinic of a page inside RequireStaff. */

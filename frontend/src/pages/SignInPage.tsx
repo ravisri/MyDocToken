@@ -11,11 +11,7 @@ import { ThemeButton } from "@/components/app/ThemeButton"
 import { TokenBird } from "@/components/app/TokenBird"
 import { IS_DEVELOPMENT } from "@/lib/env"
 import { getSafeNextPath } from "@/lib/safe-next-path"
-import {
-  findStaffClinic,
-  RECEPTION_PATH,
-  receptionRoles,
-} from "@/lib/staff-clinic"
+import { findWorkplace } from "@/lib/staff-clinic"
 import { signInText, type SignInText } from "@/pages/sign-in-text"
 import { useLanguageStore } from "@/stores/language-store"
 
@@ -30,8 +26,8 @@ export function SignInPage() {
   if (user) {
     const nextPath = getSafeNextPath(searchParams.get("next"))
     // Staff who did not ask for a certain page start at work.
-    const isStaff = findStaffClinic(user, receptionRoles) !== undefined
-    const path = isStaff && nextPath === "/" ? RECEPTION_PATH : nextPath
+    const workplace = findWorkplace(user)
+    const path = workplace && nextPath === "/" ? workplace.path : nextPath
     return <Navigate to={path} replace />
   }
 

@@ -25,6 +25,7 @@ export type QueueSession = {
 /** What the reception sees in the list. Phone, problem and note are left out on purpose. */
 export type QueuePatient = {
   bookingId: string
+  /** Below zero for an emergency without a token: -1 is shown as "E1". */
   token: number
   name: string | null
   age: number | null
@@ -51,6 +52,8 @@ export type ClinicQueueResponse = {
   /** In the order to show them. Patients who were seen are only counted. */
   patients: QueuePatient[]
   nextToken: number | null
+  /** Emergencies that were seen before the reception added who they are. */
+  withoutDetails: { bookingId: string; token: number; name: null }[]
   counts: { waiting: number; notArrived: number; seen: number }
   /** Time of this answer. */
   serverNow: string

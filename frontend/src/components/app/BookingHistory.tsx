@@ -15,6 +15,7 @@ import { ProfileCard } from "@/components/app/ProfileCard"
 import { StepList } from "@/components/app/StepList"
 import { formatFee } from "@/lib/booking-rows"
 import { formatDate, formatSentAt } from "@/lib/format-session"
+import { formatToken } from "@/lib/format-token"
 import { getFirstName } from "@/lib/get-first-name"
 import type { BookingDetailsText } from "@/pages/booking-details-text"
 import { useLanguageStore } from "@/stores/language-store"
@@ -52,9 +53,12 @@ export function BookingHistory({
     if (type === "PAID") {
       return text.paidEvent[paid?.with ?? "CASH"](formatFee(fee))
     }
-    if (type !== "MOVED") return text.events[type](token)
+    if (type !== "MOVED") return text.events[type](formatToken(token))
     return movedFrom
-      ? text.movedFrom(formatDate(movedFrom.date, language), movedFrom.token)
+      ? text.movedFrom(
+          formatDate(movedFrom.date, language),
+          formatToken(movedFrom.token)
+        )
       : text.moved
   }
 

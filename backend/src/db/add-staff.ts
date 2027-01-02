@@ -1,23 +1,41 @@
 /**
  * Gives someone a role at a clinic, or changes it. Used until owners can do this in the app (O7).
  * The person must have signed in once.
- * npm run staff:add -- <email> <clinic ID> <RECEPTIONIST, DOCTOR or OWNER>
+ * npm run staff:add -- <email> <clinic ID> <RECEPTIONIST, DOCTOR or OWNER> [doctor ID]
+ * A doctor also needs the doctor ID, to see their own queue (D1).
  */
-import { asc, eq, sql } from "drizzle-orm"
+import { and, asc, eq, ne, sql } from "drizzle-orm"
 import { z } from "zod"
 import { closeDatabase, db } from "./client.js"
-import { clinicMembers, clinicRoleEnum, clinics, users } from "./schema.js"
+import { clinicMembers, clinicRoleEnum, clinics, doctors, users } from "./schema.js"
 
-const USAGE = `Use: npm run staff:add -- <email> <clinic ID> <${clinicRoleEnum.enumValues.join(" | ")}>`
+const USAGE = `Use: npm run staff:add -- <email> <clinic ID> <${clinicRoleEnum.enumValues.join(" | ")}> [doctor ID]`
 
-async function addStaff([email = "", clinicId = "", roleText = ""]: string[]): Promise<string> {
+async function addStaff([
+  email = "",
+  clinicId = "",
+  roleText = "",
+  doctorId = "",
+]: string[]): Promise<string> {
   const role = z.enum(clinicRoleEnum.enumValues).safeParse(roleText.toUpperCase())
   if (!email || !clinicId || !role.success) throw new Error(USAGE)
+  if (doctorId && role.data !== "DOCTOR") throw new Error("Only a DOCTOR has a doctor ID")
 
   const [clinic] = z.uuid().safeParse(clinicId).success
     ? await db.select().from(clinics).where(eq(clinics.id, clinicId))
     : []
   if (!clinic) throw new Error(`No clinic has this ID. Clinics:\n${await listClinics()}`)
+
+  const clinicDoctors = await db
+    .select()
+    .from(doctors)
+    .where(eq(doctors.clinicId, clinicId))
+    .orderBy(asc(doctors.name))
+  const doctor = clinicDoctors.find(({ id }) => id === doctorId)
+  if (role.data === "DOCTOR" && !doctor) {
+    const list = clinicDoctors.map(({ id, name }) => `  ${id}  ${name}`).join("\n")
+    throw new Error(`A DOCTOR needs a doctor ID of this clinic. Doctors:\n${list}`)
+  }
 
   const people = await db
     .select()
@@ -28,14 +46,31 @@ async function addStaff([email = "", clinicId = "", roleText = ""]: string[]): P
   // An address can move to another Google account, and the old account keeps it here.
   if (people.length > 1) throw new Error(`${email} belongs to ${people.length} accounts`)
 
-  await db
-    .insert(clinicMembers)
-    .values({ clinicId, userId: user.id, role: role.data })
-    .onConflictDoUpdate({
-      target: [clinicMembers.userId, clinicMembers.clinicId],
-      set: { role: role.data },
-    })
-  return `${user.name} is now ${role.data} at ${clinic.name}`
+  await db.transaction(async (tx) => {
+    await tx
+      .insert(clinicMembers)
+      .values({ clinicId, userId: user.id, role: role.data })
+      .onConflictDoUpdate({
+        target: [clinicMembers.userId, clinicMembers.clinicId],
+        set: { role: role.data },
+      })
+    // One doctor per account: also ends the link when the role or the doctor changes.
+    await tx
+      .update(doctors)
+      .set({ userId: null })
+      .where(
+        and(
+          eq(doctors.clinicId, clinicId),
+          eq(doctors.userId, user.id),
+          doctor && ne(doctors.id, doctor.id)
+        )
+      )
+    if (doctor) {
+      await tx.update(doctors).set({ userId: user.id }).where(eq(doctors.id, doctor.id))
+    }
+  })
+  const as = doctor ? ` (${doctor.name})` : ""
+  return `${user.name} is now ${role.data}${as} at ${clinic.name}`
 }
 
 async function listClinics(): Promise<string> {

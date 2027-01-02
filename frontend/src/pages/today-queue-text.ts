@@ -60,6 +60,8 @@ const en = {
   noName: "Name not given",
   age: (age: number) => `Age ${age}`,
   walkIn: "walk-in",
+  /** An emergency was seen without a name. */
+  addDetails: (token: string) => `${token} was an emergency. Add the details`,
   aboutTime: (time: string) => `about ${time}`,
   turnAbout: (time: string) => `About ${time}`,
   turnNow: "Now",
@@ -152,6 +154,7 @@ export const todayQueueText: Record<Language, TodayQueueText> = {
     noName: "పేరు ఇవ్వలేదు",
     age: (age) => `వయసు ${age}`,
     walkIn: "నేరుగా వచ్చారు",
+    addDetails: (token) => `${token} ఎమర్జెన్సీ పేషెంట్. వివరాలు చేర్చండి`,
     aboutTime: (time) => `సుమారు ${time}`,
     turnAbout: (time) => `సుమారు ${time}`,
     turnNow: "ఇప్పుడు",

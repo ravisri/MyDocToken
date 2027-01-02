@@ -52,8 +52,8 @@ const en = {
 
   history: "History",
   events: {
-    BOOKED: (token: number) => `Token ${token} booked online`,
-    TOKEN_GIVEN: (token: number) => `Token ${token} given`,
+    BOOKED: (token: string) => `Token ${token} booked online`,
+    TOKEN_GIVEN: (token: string) => `Token ${token} given`,
     CHECKED_IN: () => "Checked in",
     WITH_DOCTOR: () => "Called to the doctor",
     SKIPPED: () => "Skipped",
@@ -64,14 +64,14 @@ const en = {
     CANCELLED: () => "Booking cancelled",
   } as Record<
     Exclude<BookingHistoryItem["type"], "PAID" | "MOVED">,
-    (token: number) => string
+    (token: string) => string
   >,
   paidEvent: {
     CASH: (fee: string) => `${fee} paid by cash`,
     UPI: (fee: string) => `${fee} paid by UPI`,
   } as Record<PaymentMethod, (fee: string) => string>,
   moved: "Moved to another date",
-  movedFrom: (day: string, token: number) =>
+  movedFrom: (day: string, token: string) =>
     `Moved from ${day}, token ${token}`,
 
   change: "Change this booking",
@@ -89,7 +89,7 @@ const en = {
   noSessions: "The doctor has no free tokens in the next days.",
   sessionClosed: "This session has just filled up or closed. Choose another.",
   cancel: "Cancel booking",
-  cancelQuestion: (token: number) => `Cancel token ${token}?`,
+  cancelQuestion: (token: string) => `Cancel token ${token}?`,
   cancelDetail: (name: string) => `${name} loses their place in the queue.`,
   giveBack: (fee: string) => `Give the ${fee} back.`,
   nothingToGiveBack: "No money to give back.",
@@ -100,7 +100,7 @@ const en = {
 
   undo: "Undo",
   markedPaid: (fee: string) => `${fee} is marked as paid.`,
-  tokenCancelled: (token: number) => `Token ${token} is cancelled.`,
+  tokenCancelled: (token: string) => `Token ${token} is cancelled.`,
   edited: "The details are saved.",
   movedTo: (day: string, token: number) =>
     `Moved to ${day}. The new token is ${token}.`,

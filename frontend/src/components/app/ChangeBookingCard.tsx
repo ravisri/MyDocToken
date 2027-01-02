@@ -8,6 +8,7 @@ import { MoveBookingForm } from "@/components/app/MoveBookingForm"
 import { ProfileCard } from "@/components/app/ProfileCard"
 import { formatFee } from "@/lib/booking-rows"
 import { formatDay, formatTimeRange } from "@/lib/format-session"
+import { formatToken } from "@/lib/format-token"
 import type { BookingDetailsText } from "@/pages/booking-details-text"
 import { useLanguageStore } from "@/stores/language-store"
 
@@ -144,7 +145,7 @@ export function ChangeBookingCard({
             tabIndex={-1}
             className="type-heading outline-none"
           >
-            {text.cancelQuestion(token)}
+            {text.cancelQuestion(formatToken(token))}
           </h2>
           <p className="type-body wrap-break-word">
             {text.cancelDetail(patient.name ?? text.noName)}{" "}

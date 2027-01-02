@@ -6,7 +6,7 @@ import type {
   QueueSession,
 } from "@shared/queue"
 import { cn } from "cn"
-import { Search, UserPlus } from "lucide-react"
+import { ChevronRight, Search, UserPlus } from "lucide-react"
 import { Link, useSearchParams } from "react-router-dom"
 
 import { usePaymentChecks } from "@/api/payment-checks"
@@ -26,9 +26,15 @@ import { buttonVariants } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ApiError } from "@/lib/api-client"
 import { formatClock, formatTimeRange } from "@/lib/format-session"
+import { formatToken } from "@/lib/format-token"
 import { isFailed } from "@/lib/is-failed"
 import { filterQueue, type QueueFilterName } from "@/lib/queue-filter"
-import { toSessionPage, useStaffClinic, WALK_IN_PATH } from "@/lib/staff-clinic"
+import {
+  toBookingPage,
+  toSessionPage,
+  useStaffClinic,
+  WALK_IN_PATH,
+} from "@/lib/staff-clinic"
 import { todayQueueText, type TodayQueueText } from "@/pages/today-queue-text"
 import { useLanguageStore, type Language } from "@/stores/language-store"
 
@@ -177,6 +183,19 @@ export function TodayQueuePage() {
         ) : (
           <>
             <Summary queue={queue} text={text} />
+            {queue.withoutDetails.map(({ bookingId, token }) => (
+              <Link
+                key={bookingId}
+                to={toBookingPage(bookingId)}
+                className="flex min-h-(--control) items-center gap-3 rounded-lg bg-warning-soft px-4 py-3 type-label text-warning-soft-foreground"
+              >
+                <UserPlus className="size-5 shrink-0" aria-hidden />
+                <span className="min-w-0 flex-1">
+                  {text.addDetails(formatToken(token))}
+                </span>
+                <ChevronRight className="size-5 shrink-0" aria-hidden />
+              </Link>
+            ))}
             {queue.patients.length === 0 ? (
               <EmptyQueue hasSeen={queue.counts.seen > 0} text={text} />
             ) : (

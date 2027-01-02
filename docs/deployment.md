@@ -59,9 +59,9 @@ New pictures then go there. Older ones stay in the database and are still found,
 
 Until owners can do it in the app, add staff with a command. The person must have signed in once.
 
-`cd backend && npm run staff:add -- <email> <clinic ID> <RECEPTIONIST, DOCTOR or OWNER>`
+`cd backend && npm run staff:add -- <email> <clinic ID> <RECEPTIONIST, DOCTOR or OWNER> [doctor ID]`
 
-With a wrong ID it lists all clinics. Run it again with another role to change the role. It uses the database in `DATABASE_URL`. To take access away, delete the row in `clinic_members`.
+With a wrong ID it lists all clinics. A DOCTOR also needs the doctor ID, because doctors see only their own queue. Leave it out to list the doctors of the clinic. Run it again with another role to change the role. It uses the database in `DATABASE_URL`. To take access away, delete the row in `clinic_members`.
 
 ## Backend commands
 
@@ -90,9 +90,9 @@ They have no passwords. Set `DEV_SIGN_IN_ENABLED=true` in `backend/.env`, run th
 | Role | Name | Email | Opens after sign-in |
 |---|---|---|---|
 | Patient | Sample Patient | patient@example.com | Home |
-| Receptionist | Sample Receptionist | receptionist@example.com | Payment checks |
-| Doctor | Dr. Imran Khan | doctor@example.com | Home, until the doctor pages are built |
-| Clinic owner | Sample Owner | owner@example.com | Payment checks, until the owner pages are built |
+| Receptionist | Sample Receptionist | receptionist@example.com | Today’s queue |
+| Doctor | Dr. Imran Khan | doctor@example.com | Their own queue |
+| Clinic owner | Sample Owner | owner@example.com | Today’s queue, until the owner pages are built |
 
 The staff work at Little Stars Clinic, which has payments to check. A super admin account comes with the first admin page (A2): that role does not exist yet.
 

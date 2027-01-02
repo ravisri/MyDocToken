@@ -2,8 +2,10 @@ import type { ReactNode } from "react"
 import type { QueuePatient } from "@shared/queue"
 import { cn } from "cn"
 import {
+  ArrowRight,
   Check,
   Clock,
+  Siren,
   Stethoscope,
   Undo2,
   UserPlus,
@@ -74,6 +76,19 @@ type BookingChipProps = { look: keyof typeof otherLooks; children: string }
 /** What R4 shows beside the place in the queue. */
 export function BookingChip({ look, children }: BookingChipProps) {
   return <Chip {...otherLooks[look]}>{children}</Chip>
+}
+
+const callLooks = {
+  next: { icon: ArrowRight, color: info },
+  skipped: looks.SKIPPED,
+  emergency: { icon: Siren, color: looks.NO_SHOW.color },
+}
+
+type CallChipProps = { look: keyof typeof callLooks; children: string }
+
+/** What D1 shows beside a patient. */
+export function CallChip({ look, children }: CallChipProps) {
+  return <Chip {...callLooks[look]}>{children}</Chip>
 }
 
 type LookProps = { icon: LucideIcon; color: string; children: ReactNode }

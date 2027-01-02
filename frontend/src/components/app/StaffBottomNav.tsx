@@ -1,29 +1,27 @@
 import { cn } from "cn"
 import { Link } from "react-router-dom"
 
-import {
-  receptionPhoneNav,
-  type ReceptionPage,
-} from "@/components/app/reception-nav"
+import { getStaffNav, type StaffPage } from "@/components/app/doctor-nav"
 import { staffNavText } from "@/components/app/staff-nav-text"
 import { useLanguageStore } from "@/stores/language-store"
 
 type StaffBottomNavProps = {
   /** The menu item to highlight. */
-  page: ReceptionPage
+  page: StaffPage
 }
 
 /** Main menu below desktop size. StaffLayout keeps it at the bottom. */
 export function StaffBottomNav({ page }: StaffBottomNavProps) {
   const text = staffNavText[useLanguageStore((state) => state.language)]
+  const nav = getStaffNav(page)
 
   return (
     <nav
-      aria-label={text.menu}
+      aria-label={text[nav.label]}
       // The extra bottom padding keeps clear of the iPhone's home bar.
       className="flex border-t bg-card px-2 pt-1 pb-[calc(0.25rem+env(safe-area-inset-bottom))]"
     >
-      {receptionPhoneNav.map(({ page: itemPage, to, icon: Icon }) => (
+      {nav.phone.map(({ page: itemPage, to, icon: Icon }) => (
         <Link
           key={itemPage}
           to={to}
