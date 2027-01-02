@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { cn } from "cn"
 import { Check, Copy } from "lucide-react"
 
 import { AppButton } from "@/components/app/AppButton"
@@ -12,6 +13,7 @@ type CopyButtonProps = {
   copiedLabel: string
   /** false when the browser did not allow it. */
   onCopy: (worked: boolean) => void
+  className?: string
 }
 
 export function CopyButton({
@@ -19,6 +21,7 @@ export function CopyButton({
   label,
   copiedLabel,
   onCopy,
+  className,
 }: CopyButtonProps) {
   // Counts the copies, so that a second one starts the 3 seconds again.
   const [copies, setCopies] = useState(0)
@@ -47,7 +50,7 @@ export function CopyButton({
       <AppButton
         variant="outline"
         onClick={() => void handleClick()}
-        className="w-28 shrink-0 border-input bg-card px-2"
+        className={cn("w-28 shrink-0 border-input bg-card px-2", className)}
       >
         <Icon className="size-5" aria-hidden />
         {isCopied ? copiedLabel : label}

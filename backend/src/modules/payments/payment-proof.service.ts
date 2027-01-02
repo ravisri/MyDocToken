@@ -76,8 +76,10 @@ async function lockPayableBooking(
     .where(eq(paymentProofs.bookingId, bookingId))
   const sentProofs = proofs?.count ?? 0
 
-  // The seat was kept for this second try.
-  if (booking.status === "PAYMENT_REJECTED" && sentProofs < MAX_PROOFS) return { hasSeat: true }
+  // The seat was kept for this second try, until its time is over.
+  if (booking.status === "PAYMENT_REJECTED" && !isExpired(booking) && sentProofs < MAX_PROOFS) {
+    return { hasSeat: true }
+  }
   if (booking.status === "HELD" && !isExpired(booking)) return { hasSeat: true }
 
   const hasEnded = booking.status === "HELD" || booking.status === "EXPIRED"

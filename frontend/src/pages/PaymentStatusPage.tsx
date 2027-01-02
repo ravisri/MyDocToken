@@ -28,7 +28,7 @@ import { buttonVariants } from "@/components/ui/button"
 import { toSessionPath } from "@/lib/booking-choice"
 import { formatClock, formatSentAt } from "@/lib/format-session"
 import { isFailed } from "@/lib/is-failed"
-import { hasPaymentStatus } from "@/lib/payment-status"
+import { hasPaymentStatus, isSeatKept } from "@/lib/payment-status"
 import {
   getStatusTitle,
   paymentStatusText,
@@ -89,6 +89,7 @@ export function PaymentStatusPage() {
           {status === "PAYMENT_REJECTED" && (
             <Rejected booking={booking} text={text} />
           )}
+          {status === "RELEASED" && <Released booking={booking} text={text} />}
           {status === "EXPIRED" && <Expired booking={booking} text={text} />}
           {payment && (
             <SentPayment
@@ -99,7 +100,7 @@ export function PaymentStatusPage() {
           )}
         </div>
         <div className={columnClass}>
-          {status !== "EXPIRED" && (
+          {isSeatKept(booking) && (
             <div className="order-1">
               <BookingTicket
                 booking={booking}
@@ -167,6 +168,7 @@ function Hero({ booking, text }: PartProps) {
 function getDetail({ status, payment }: Booking, text: PaymentStatusText) {
   if (status === "PAYMENT_PENDING") return text.pendingDetail
   if (status === "PAYMENT_REJECTED") return text.rejectedDetail
+  if (status === "RELEASED") return text.releasedDetail
   return payment ? text.noSeatDetail : text.expiredDetail
 }
 
@@ -253,6 +255,7 @@ function Progress({
 }
 
 function Rejected({ booking, text }: PartProps) {
+  const language = useLanguageStore((state) => state.language)
   const reason = booking.payment?.rejection ?? "UTR_NOT_FOUND"
   const { message, advice } = text.rejections[reason]
 
@@ -263,12 +266,39 @@ function Rejected({ booking, text }: PartProps) {
         {message}
       </p>
       <p className="type-body">{advice}</p>
+      {booking.holdExpiresAt && (
+        <p className="type-label">
+          {text.keptUntil(formatClock(booking.holdExpiresAt, language))}
+        </p>
+      )}
       <Link
         to={`/bookings/${booking.id}/proof`}
         className={cn(buttonVariants(), appButtonSizes.default)}
       >
         <Send className="size-5" aria-hidden />
         {text.sendAgain}
+      </Link>
+    </ProfileCard>
+  )
+}
+
+/** Rejected twice, or the second try did not come in time. */
+function Released({ booking, text }: PartProps) {
+  const reason = booking.payment?.rejection ?? "UTR_NOT_FOUND"
+
+  return (
+    <ProfileCard className="order-2">
+      <h2 className="type-heading">{text.messageTitle}</h2>
+      <p className="rounded-lg bg-destructive-soft px-4 py-3 type-body text-destructive-soft-foreground">
+        {text.rejections[reason].message}
+      </p>
+      <p className="type-body">{text.releasedAdvice}</p>
+      <Link
+        to={toSessionPath(booking)}
+        className={cn(buttonVariants(), appButtonSizes.default)}
+      >
+        <CalendarDays className="size-5" aria-hidden />
+        {text.bookAgain}
       </Link>
     </ProfileCard>
   )

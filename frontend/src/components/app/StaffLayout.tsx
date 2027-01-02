@@ -1,0 +1,138 @@
+import type { ReactNode } from "react"
+import { cn } from "cn"
+import { Link } from "react-router-dom"
+
+import { useCurrentUser } from "@/api/auth"
+import { receptionNav, type ReceptionPage } from "@/components/app/reception-nav"
+import { staffNavText } from "@/components/app/staff-nav-text"
+import {
+  StaffAccount,
+  StaffAccountMenu,
+} from "@/components/app/StaffAccountMenu"
+import { StaffBottomNav } from "@/components/app/StaffBottomNav"
+import type { StaffClinic } from "@/lib/staff-clinic"
+import { useLanguageStore } from "@/stores/language-store"
+
+type StaffLayoutProps = {
+  clinic: StaffClinic
+  /** The menu item to highlight. */
+  page: ReceptionPage
+  /** Things to do on a page, shown in the side menu. 0 shows nothing. */
+  counts?: Partial<Record<ReceptionPage, number>>
+  title: string
+  subtitle: string
+  /** Main buttons of the page. On phones and tablets they stay above the bottom menu. */
+  actionBar?: ReactNode
+  children: ReactNode
+}
+
+/** Our buttons are made for light cards. These classes fit the dark menu. */
+const darkButtonClass =
+  "border-transparent bg-transparent text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-sidebar-ring dark:bg-transparent dark:hover:bg-sidebar-accent"
+
+/**
+ * Around every staff page. Desktop: dark menu on the left. Phone and tablet: dark top area and
+ * a bottom menu.
+ */
+export function StaffLayout({
+  clinic,
+  page,
+  counts,
+  title,
+  subtitle,
+  actionBar,
+  children,
+}: StaffLayoutProps) {
+  const { data: user } = useCurrentUser()
+
+  return (
+    <div className="lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
+      <SideMenu clinic={clinic} page={page} counts={counts} />
+      <div className="flex min-h-svh min-w-0 flex-col">
+        <header className="rounded-b-xl bg-sidebar px-4 pt-3 pb-18 text-sidebar-accent-foreground lg:rounded-none lg:bg-transparent lg:px-8 lg:pt-6 lg:pb-0 lg:text-foreground">
+          <div className="mx-auto max-w-xl lg:mx-0">
+            <div className="flex items-center justify-between gap-2 lg:hidden">
+              <p className="min-w-0 type-caption wrap-break-word">
+                {clinic.name}
+              </p>
+              {user && <StaffAccountMenu user={user} role={clinic.role} />}
+            </div>
+            <h1 className="type-title">{title}</h1>
+            <p className="type-body lg:text-muted-foreground">{subtitle}</p>
+          </div>
+        </header>
+        {/* Below desktop: moves up, so the first card covers the lower part of the colour. */}
+        <div className="relative mx-auto -mt-14 w-full max-w-xl grow px-4 pb-6 lg:static lg:mx-0 lg:mt-0 lg:max-w-none lg:px-8 lg:pt-6">
+          {children}
+        </div>
+        {/* index.css looks for data-bottom-bars, to keep focused fields above this block. */}
+        <div
+          data-bottom-bars
+          className="sticky bottom-0 z-10 bg-card text-card-foreground shadow-float lg:hidden"
+        >
+          {actionBar && (
+            <div className="mx-auto max-w-xl px-4 py-3">{actionBar}</div>
+          )}
+          <StaffBottomNav page={page} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+
+type SideMenuProps = Pick<StaffLayoutProps, "clinic" | "page" | "counts">
+
+/** Desktop only. */
+function SideMenu({ clinic, page, counts }: SideMenuProps) {
+  const text = staffNavText[useLanguageStore((state) => state.language)]
+  const { data: user } = useCurrentUser()
+
+  return (
+    <aside className="sticky top-0 hidden h-svh flex-col gap-6 overflow-y-auto bg-sidebar px-4 py-6 text-sidebar-foreground lg:flex">
+      <div className="px-3">
+        <p className="type-heading text-sidebar-accent-foreground">
+          MyDocToken
+        </p>
+        <p className="type-caption wrap-break-word">{clinic.name}</p>
+      </div>
+      <nav aria-label={text.menu} className="flex grow flex-col gap-1">
+        {receptionNav.map(({ page: itemPage, to, icon: Icon }) => {
+          const isCurrent = itemPage === page
+          const count = counts?.[itemPage] ?? 0
+          return (
+            <Link
+              key={itemPage}
+              to={to}
+              aria-current={isCurrent ? "page" : undefined}
+              className={cn(
+                "flex min-h-(--control) items-center gap-3 rounded-lg px-3 type-label focus-visible:outline-sidebar-ring",
+                isCurrent
+                  ? "bg-sidebar-primary text-sidebar-primary-foreground"
+                  : "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+              )}
+            >
+              <Icon className="size-5 shrink-0" aria-hidden />
+              <span className="min-w-0 grow">{text.pages[itemPage]}</span>
+              {count > 0 && (
+                <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-[7px] type-caption text-primary-foreground tabular-nums">
+                  {count}
+                </span>
+              )}
+            </Link>
+          )
+        })}
+      </nav>
+      {user && (
+        <div className="border-t border-sidebar-border pt-3">
+          <StaffAccount
+            user={user}
+            role={clinic.role}
+            buttonClass={darkButtonClass}
+            nameClass="text-sidebar-accent-foreground"
+          />
+        </div>
+      )}
+    </aside>
+  )
+}

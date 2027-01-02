@@ -4,9 +4,18 @@
  * Run it again when the dates run out: existing rows stay as they are.
  */
 import { and, eq, inArray, notExists, notInArray, sql } from "drizzle-orm"
+import sharp from "sharp"
 import { addDays, getIndiaNow, toIndiaDate } from "../lib/india-time.js"
 import { closeDatabase, db } from "./client.js"
-import { bookings, clinics, doctors, feedback, sessions } from "./schema.js"
+import {
+  bookings,
+  clinics,
+  doctors,
+  feedback,
+  paymentProofs,
+  paymentScreenshots,
+  sessions,
+} from "./schema.js"
 
 const DAYS = 14
 const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6]
@@ -68,6 +77,13 @@ const sampleReviews: SampleReview[] = [
   { doctor: 3, patientName: "Divya L.", rating: 4, comment: "The cream worked well." },
   { doctor: 4, patientName: "Sunitha E.", rating: 5, comment: "Listened to all my questions." },
   { doctor: 5, patientName: "Raju Y.", rating: 4, comment: "Knee pain is much better now." },
+]
+
+// The payments that wait on R3, in the order of their tokens. The second person sent it again.
+const samplePayments = [
+  { patientName: "Meera Joshi", utrs: ["234567890123"], minutesAgo: 31 },
+  { patientName: "Kiran Kumar", utrs: ["345678901243", "345678901234"], minutesAgo: 18 },
+  { patientName: "Aarav Reddy", utrs: ["123456789012"], minutesAgo: 1 },
 ]
 
 // This evening's tokens. Doctor 1 matches the design, doctor 2 has payments to approve,
@@ -166,12 +182,60 @@ async function seed() {
         status: index < confirmed ? ("CONFIRMED" as const) : ("PAYMENT_PENDING" as const),
         fee,
         estimatedAt: toIndiaDate(session.date, session.startTime),
+        ...(index >= confirmed && {
+          patientName: samplePayments[index - confirmed]?.patientName,
+          patientAge: 30,
+          patientPhone: SAMPLE_PHONE,
+        }),
       }))
     })
-    if (newBookings.length > 0) await tx.insert(bookings).values(newBookings)
+    if (newBookings.length > 0) {
+      const saved = await tx.insert(bookings).values(newBookings).returning()
+      await addPayments(
+        tx,
+        saved.filter(({ status }) => status === "PAYMENT_PENDING")
+      )
+    }
   })
 
   console.log(`Sample doctors are ready, with sessions until ${addDays(today, DAYS - 1)}`)
+}
+
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
+
+/** Gives each of these bookings the proofs from samplePayments. */
+async function addPayments(tx: Transaction, pending: (typeof bookings.$inferSelect)[]) {
+  for (const booking of pending) {
+    const sample = samplePayments.find(({ patientName }) => patientName === booking.patientName)
+    for (const [index, utr] of (sample?.utrs ?? []).entries()) {
+      const isLast = index === (sample?.utrs.length ?? 0) - 1
+      // An earlier try was sent, and rejected, before the last one.
+      const sentAt = new Date(Date.now() - ((sample?.minutesAgo ?? 0) + (isLast ? 0 : 20)) * 60_000)
+      const key = `sample/${booking.id}/${index}`
+      await tx.insert(paymentScreenshots).values({ key, data: await drawScreenshot(booking.fee, utr) })
+      await tx.insert(paymentProofs).values({
+        bookingId: booking.id,
+        utr,
+        screenshotStore: "DATABASE",
+        screenshotKey: key,
+        createdAt: sentAt,
+        ...(!isLast && { rejection: "UTR_NOT_FOUND", reviewedAt: sentAt }),
+      })
+    }
+  }
+}
+
+/** A picture with the shape of a phone screen, clearly marked as a sample. */
+function drawScreenshot(fee: number, utr: string): Promise<Buffer> {
+  const text = (y: number, size: number, words: string) =>
+    `<text x="360" y="${y}" font-size="${size}" text-anchor="middle" font-family="sans-serif">${words}</text>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280">
+    <rect width="720" height="1280" fill="#ffffff"/>
+    <circle cx="360" cy="380" r="90" fill="#d0efe8"/>
+    <path d="m315 380 32 34 60-68" fill="none" stroke="#004d45" stroke-width="14"/>
+    ${text(590, 72, `Rs. ${fee}`)}${text(690, 36, `UTR ${utr}`)}${text(790, 32, "Sample picture")}
+  </svg>`
+  return sharp(Buffer.from(svg)).webp().toBuffer()
 }
 
 try {

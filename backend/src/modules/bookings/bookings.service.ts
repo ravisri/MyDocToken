@@ -161,17 +161,27 @@ async function lockLiveHold(tx: Transaction, userId: string, bookingId: string) 
  */
 export async function lockBooking(tx: Transaction, userId: string, bookingId: string) {
   await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("update")
+  const row = await lockSessionOf(tx, bookingId)
+  checkOwner(row.booking, userId)
+  return row
+}
+
+/**
+ * Locks the session of a booking, and only then reads the booking: while this request waited,
+ * the patient or the clinic may have changed it. Use it before every change to a booking.
+ */
+export async function lockSessionOf(tx: Transaction, bookingId: string) {
   const [row] = await tx
-    .select({ booking: bookings, session: sessions, clinic: clinics })
+    .select({ session: sessions, clinic: clinics })
     .from(bookings)
     .innerJoin(sessions, eq(sessions.id, bookings.sessionId))
     .innerJoin(doctors, eq(doctors.id, sessions.doctorId))
     .innerJoin(clinics, eq(clinics.id, doctors.clinicId))
     .where(eq(bookings.id, bookingId))
     .for("update", { of: sessions })
-  if (!row) throw new AppError(404, "NOT_FOUND", "This booking does not exist")
-  checkOwner(row.booking, userId)
-  return row
+  const [booking] = await tx.select().from(bookings).where(eq(bookings.id, bookingId))
+  if (!row || !booking) throw new AppError(404, "NOT_FOUND", "This booking does not exist")
+  return { ...row, booking }
 }
 
 /** Only the patient who booked can see it. */
@@ -190,8 +200,8 @@ export async function getUpcomingBookings(userId: string): Promise<BookingListRe
       userId,
       or(
         inArray(bookings.status, ["PAYMENT_PENDING", "PAYMENT_REJECTED"]),
-        // Paid too late, and no seat was free.
-        and(eq(bookings.status, "EXPIRED"), isNotNull(latestProof.utr)),
+        // Paid too late, and no seat was free. Or rejected twice.
+        and(inArray(bookings.status, ["EXPIRED", "RELEASED"]), isNotNull(latestProof.utr)),
         and(isUnpaidAndOver(), not(hasEnded()), isLastTry(userId))
       )
     ),
@@ -294,6 +304,11 @@ function selectBookings() {
 
 type BookingDetails = Awaited<ReturnType<typeof selectBookings>>[number]
 
+/** For people to read out, like "MDT-2231". */
+export function formatRef(refNumber: number): string {
+  return `MDT-${refNumber}`
+}
+
 /** What the patient may see. After the hold, the problem and note are for the clinic only. */
 function toBooking({ booking, session, doctor, clinic, proof }: BookingDetails): Booking {
   const patient = getPatient(booking)
@@ -301,8 +316,8 @@ function toBooking({ booking, session, doctor, clinic, proof }: BookingDetails):
   const isEditable = patient !== null && booking.status === "HELD" && !isExpired(booking)
   return {
     id: booking.id,
-    ref: `MDT-${booking.refNumber}`,
-    status: booking.status === "HELD" && isExpired(booking) ? "EXPIRED" : booking.status,
+    ref: formatRef(booking.refNumber),
+    status: getStatus(booking),
     token: booking.tokenNumber,
     estimatedAt: booking.estimatedAt.toISOString(),
     holdExpiresAt: booking.holdExpiresAt?.toISOString() ?? null,
@@ -348,6 +363,14 @@ function toBooking({ booking, session, doctor, clinic, proof }: BookingDetails):
   }
 }
 
+/** Nothing runs when a time limit ends, so the saved status can be behind. */
+function getStatus(booking: BookingRow): Booking["status"] {
+  if (booking.status === "HELD" && isExpired(booking)) return "EXPIRED"
+  // The second try did not come in time.
+  if (booking.status === "PAYMENT_REJECTED" && isExpired(booking)) return "RELEASED"
+  return booking.status
+}
+
 function getPatient({ patientName, patientAge, patientPhone }: BookingRow): Booking["patient"] {
   if (patientName === null || patientAge === null || patientPhone === null) return null
   return { name: patientName, age: patientAge, phone: patientPhone }
@@ -359,7 +382,7 @@ function checkOwner(booking: BookingRow, userId: string): void {
   }
 }
 
-/** The 10 minutes are over. Says nothing about a booking that is not held any more. */
+/** The time of a hold or of a second try is over. Says nothing in any other status. */
 export function isExpired({ holdExpiresAt }: { holdExpiresAt: Date | null }): boolean {
   return holdExpiresAt !== null && holdExpiresAt.getTime() <= Date.now()
 }

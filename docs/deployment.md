@@ -16,7 +16,7 @@ Locally, settings live in `.env` files (copy `.env.example`). On a host, add the
 | `GOOGLE_CLIENT_ID` | Yes | | Google sign-in ID |
 | `GOOGLE_CLIENT_SECRET` | Yes | | Google sign-in secret. Never put it in the frontend |
 | `CORS_ORIGINS` | No | empty | Sites that call the API directly, separated by commas |
-| `UPI_BOOKING_ENABLED` | No | `false` | `true` lets patients book clinics that take UPI. Keep it off for real patients until R3 is built: nobody could confirm a paid booking |
+| `UPI_BOOKING_ENABLED` | No | `false` | `true` lets patients book clinics that take UPI. Turn it on only when each UPI clinic has staff (see "Clinic staff"): otherwise nobody can confirm a paid booking |
 | `IMAGE_STORE_UPLOAD_URL` | No | empty | Image service for payment screenshots. Empty keeps them in the database |
 | `IMAGE_STORE_KEY` | No | empty | API key of the image service |
 | `IMAGE_STORE_SECRET` | No | empty | API secret of the image service. Never put it in the frontend |
@@ -52,6 +52,14 @@ To use Cloudinary:
 3. Restart the backend and send one test proof. In the console, the picture must be in `payment-proofs` with the type "authenticated". **This has not been tried with a real account yet.**
 
 New pictures then go there. Older ones stay in the database and are still found, because each proof remembers its place.
+
+## Clinic staff
+
+Until owners can do it in the app, add staff with a command. The person must have signed in once.
+
+`cd backend && npm run staff:add -- <email> <clinic ID> <RECEPTIONIST, DOCTOR or OWNER>`
+
+With a wrong ID it lists all clinics. Run it again with another role to change the role. It uses the database in `DATABASE_URL`. To take access away, delete the row in `clinic_members`.
 
 ## Backend commands
 

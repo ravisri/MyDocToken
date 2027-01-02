@@ -6,7 +6,7 @@ import { Link } from "react-router-dom"
 import { appButtonSizes } from "@/components/app/AppButton"
 import { StatusChip } from "@/components/app/StatusChip"
 import { buttonVariants } from "@/components/ui/button"
-import { toPaymentStatusPath } from "@/lib/payment-status"
+import { isSeatKept, toPaymentStatusPath } from "@/lib/payment-status"
 import { getTokenDetails } from "@/lib/token-details"
 import { getStatusTitle, paymentStatusText } from "@/pages/payment-status-text"
 import { useLanguageStore } from "@/stores/language-store"
@@ -17,7 +17,7 @@ export function PaymentToday({ booking }: { booking: Booking }) {
   const text = paymentStatusText[language]
   const { doctor, clinic, patient, token } = booking
   const { day, turn } = getTokenDetails(booking, language)
-  const hasSeat = booking.status !== "EXPIRED"
+  const hasSeat = isSeatKept(booking)
 
   return (
     <section

@@ -8,6 +8,7 @@ import {
   integer,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   time,
   timestamp,
@@ -41,6 +42,9 @@ export const loginSessions = pgTable(
   (table) => [index("login_sessions_user_id_idx").on(table.userId)]
 )
 
+// Keep the same as ClinicRole in shared/auth.ts.
+export const clinicRoleEnum = pgEnum("clinic_role", ["RECEPTIONIST", "DOCTOR", "OWNER"])
+
 // Keep these three lists the same as the types in shared/doctors.ts.
 export const specializationEnum = pgEnum("specialization", [
   "GENERAL",
@@ -73,6 +77,23 @@ export const clinics = pgTable("clinics", {
   verifiedAt: timestamp("verified_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 })
+
+/** Who works at which clinic. Until O7 exists, db/add-staff.ts adds them. */
+export const clinicMembers = pgTable(
+  "clinic_members",
+  {
+    clinicId: uuid("clinic_id")
+      .notNull()
+      .references(() => clinics.id),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    role: clinicRoleEnum("role").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  // The user first: "where does this person work" is asked each time the app opens.
+  (table) => [primaryKey({ columns: [table.userId, table.clinicId] })]
+)
 
 export const doctors = pgTable(
   "doctors",
@@ -205,7 +226,8 @@ export const bookings = pgTable(
     // Copied from the doctor, so a later change does not affect this booking.
     fee: integer("fee").notNull(),
     estimatedAt: timestamp("estimated_at", { withTimezone: true }).notNull(),
-    // After this moment a HELD booking takes no seat, even if its status is still HELD.
+    // After this moment a HELD or PAYMENT_REJECTED booking takes no seat, even if its status is
+    // still the same. A rejection sets it again, as the time limit for the second try.
     holdExpiresAt: timestamp("hold_expires_at", { withTimezone: true }),
     // When the patient asked for more time. Allowed once.
     holdExtendedAt: timestamp("hold_extended_at", { withTimezone: true }),
@@ -261,11 +283,14 @@ export const paymentProofs = pgTable(
     screenshotKey: text("screenshot_key").notNull(),
     // Empty until the clinic rejects it. The patient sees this reason.
     rejection: paymentRejectionEnum("rejection"),
+    // When the clinic approved or rejected it, and who did. Empty while it waits.
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    reviewedBy: uuid("reviewed_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     index("payment_proofs_booking_id_idx").on(table.bookingId),
-    // The clinic will look for a number that was sent before.
+    // R3 looks for a number that was sent before.
     index("payment_proofs_utr_idx").on(table.utr),
     check("payment_proofs_utr_check", sql`${table.utr} ~ '^[0-9]{12}$'`),
   ]

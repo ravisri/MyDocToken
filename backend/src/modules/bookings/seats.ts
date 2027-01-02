@@ -15,7 +15,7 @@ type IndiaNow = ReturnType<typeof getIndiaNow>
 
 export type SeatCounts = {
   confirmed: number
-  /** UPI payment sent or being corrected. The seat is kept. */
+  /** UPI payment sent, or being corrected within its time limit. The seat is kept. */
   pending: number
   held: number
   /** The highest token number given so far, also to people who cancelled. */
@@ -24,10 +24,15 @@ export type SeatCounts = {
 
 export type OwnHold = { token: number; estimatedAt: Date }
 
-/** These take a seat until they are cancelled. A hold takes one only until it expires. */
+/** A hold, and a payment that was rejected once, take a seat only until their time is over. */
 const isConfirmed = inArray(bookings.status, ["CONFIRMED", "COMPLETED"])
-const isPending = inArray(bookings.status, ["PAYMENT_PENDING", "PAYMENT_REJECTED"])
-const isHeld = () => and(eq(bookings.status, "HELD"), gt(bookings.holdExpiresAt, new Date()))
+const hasTimeLeft = () => gt(bookings.holdExpiresAt, new Date())
+const isPending = () =>
+  or(
+    eq(bookings.status, "PAYMENT_PENDING"),
+    and(eq(bookings.status, "PAYMENT_REJECTED"), hasTimeLeft())
+  )
+const isHeld = () => and(eq(bookings.status, "HELD"), hasTimeLeft())
 
 /** Counts the seats of many sessions in one query. Pass tx to count inside a transaction. */
 export async function countSeats(
@@ -41,7 +46,7 @@ export async function countSeats(
           .select({
             sessionId: bookings.sessionId,
             confirmed: sql<number>`count(*) filter (where ${isConfirmed})`.mapWith(Number),
-            pending: sql<number>`count(*) filter (where ${isPending})`.mapWith(Number),
+            pending: sql<number>`count(*) filter (where ${isPending()})`.mapWith(Number),
             held: sql<number>`count(*) filter (where ${isHeld()})`.mapWith(Number),
             lastToken: max(bookings.tokenNumber),
           })
@@ -101,7 +106,7 @@ export function seatsLeftSql(): SQL<number> {
   const taken = db
     .select({ value: count() })
     .from(bookings)
-    .where(and(eq(bookings.sessionId, sessions.id), or(isConfirmed, isPending, isHeld())))
+    .where(and(eq(bookings.sessionId, sessions.id), or(isConfirmed, isPending(), isHeld())))
   return sql<number>`${sessions.capacity} - (${taken})`
 }
 

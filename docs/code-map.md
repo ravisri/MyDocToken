@@ -15,9 +15,10 @@ What exists today. Read this first, then open only the files you need. Update it
 | P6 Pay by UPI | Done, off by default | `frontend/src/pages/PaymentPage.tsx`, `payment-text.ts`. Needs `UPI_BOOKING_ENABLED`. Decisions: `docs/pages/P6.md` |
 | P7 Send proof | Done, off by default | `frontend/src/pages/PaymentProofPage.tsx`, `payment-proof-text.ts`. Needs `UPI_BOOKING_ENABLED`. Decisions: `docs/pages/P7.md` |
 | P8 Payment status | Done, off by default | `frontend/src/pages/PaymentStatusPage.tsx`, `payment-status-text.ts`. Needs `UPI_BOOKING_ENABLED`. Decisions: `docs/pages/P8.md` |
+| R3 Payment checks | Done | `frontend/src/pages/PaymentChecksPage.tsx`, `payment-checks-text.ts`. The first staff page. Decisions: `docs/pages/R3.md` |
 | P9 Token | Done | `frontend/src/pages/TokenPage.tsx`, `token-text.ts`. Decisions: `docs/pages/P9.md` |
 
-Not listed means not built. New routes go in `frontend/src/router.tsx`, inside `RequireSignIn` unless public.
+Not listed means not built. New routes go in `frontend/src/router.tsx`, inside `RequireSignIn` unless public, and staff pages also inside `RequireStaff`.
 
 ## Frontend: `frontend/src/`
 
@@ -25,6 +26,10 @@ Not listed means not built. New routes go in `frontend/src/router.tsx`, inside `
 - `PatientLayout`: menus around every patient page; uses `PatientHeader`, `PatientFooter`, `PatientBottomNav`, `patient-nav-text`; `actionBar` replaces the bottom menu on phones
 - `PhoneHeader`: back link, app name and language on phones; used by P2 and P3
 - `RequireSignIn`: route guard
+- `RequireStaff`: route guard for clinic staff; the page gets its clinic with `useStaffClinic`
+- `StaffLayout`: menus around every staff page (dark side menu; on phones a dark top area and `StaffBottomNav`); pass `page`, `counts`, and `actionBar` for phones. Menu items in `reception-nav`, text in `staff-nav-text`
+- `StaffAccountMenu`: on phones, the initial that opens name, role and settings; its `StaffAccount` is also in the side menu
+- R3's parts: `PaymentCheckList` (with search), `PaymentCheckCard`, `PaymentScreenshot`, `RejectReasons`, `UndoBanner` ("Undo" for 10 seconds)
 - `AppButton` (also exports `appButtonSizes` for links), `AppInput`, `AppAutocomplete`, `AppSelect`, `AppSwitch`, `AppTextarea`: our sized controls
 - `FormField`: label, optional hint beside it, input and error message, connected for screen readers
 - `FieldErrorText`: icon and words of a field's problem; used by `FormField` and `ScreenshotPicker`
@@ -51,11 +56,11 @@ Not listed means not built. New routes go in `frontend/src/router.tsx`, inside `
 
 `components/ui/` (shadcn, never edit): button, combobox, input-group, input, native-select, skeleton, switch, textarea
 
-`api/`: `auth` (`useCurrentUser`, `useSignIn`, `useSignOut`), `doctors` (`useAreas`, `useDoctorsToday`, `useDoctorList`, `useDoctor`, `useDoctorAvailability`, `useDoctorFeedback`), `bookings` (`useCreateBooking`, `useBooking`, `useUpcomingBookings`, `useSavePatient`, `useExtendHold`, `useSendPaymentProof`), `family` (`useFamily`)
+`api/`: `auth` (`useCurrentUser`, `useSignIn`, `useSignOut`), `doctors` (`useAreas`, `useDoctorsToday`, `useDoctorList`, `useDoctor`, `useDoctorAvailability`, `useDoctorFeedback`), `bookings` (`useCreateBooking`, `useBooking`, `useUpcomingBookings`, `useSavePatient`, `useExtendHold`, `useSendPaymentProof`), `family` (`useFamily`), `payment-checks` (`usePaymentChecks`, `useReviewPayment`, `useUndoReview`, `getScreenshotUrl`)
 
 `stores/`: `language-store` (en/te), `location-store` (area or coordinates, never both), `payment-store` (booking whose UPI app was opened, for this browser tab)
 
-`lib/`: `api-client` (`apiGet`, `apiPost`, `apiPostForm`, `apiPut`, `ApiError`), `doctor-list-path` (builds and reads P2's URL filters), `is-failed`, `is-same-area`, `format-session` (times, days and weekdays in both languages), `availability` (next open session, today's sessions), `booking-choice` (P4's day and session in the URL; `toSessionPath` goes back to it), `booking-rows` (date, session and fee for `BookingSummary`; `formatFee`, `formatSession`), `phone` (clean, check and show mobile numbers), `use-hold-time-left` (counts down with the server's clock), `use-hold` (that countdown with "I need more time"; use this one on booking pages), `utr` (clean and show UTR numbers), `payment-status` (which bookings belong on P8, and who can send a proof again), `upi-link` (opens a UPI app with the amount filled in), `doctor-link-state` (what a card passes to P3), `get-initial`, `get-first-name`, `token-details` (words on P9's ticket, picture and message), `token-image` (saves the PNG), `share-booking`, `visit-stage` (before, during or after the visit, by the server's clock), `get-position`, `safe-next-path`, `query-client`, `env`
+`lib/`: `api-client` (`apiGet`, `apiPost`, `apiPostForm`, `apiPut`, `toApiUrl` for images, `ApiError`), `staff-clinic` (where the user works, and with which role), `doctor-list-path` (builds and reads P2's URL filters), `is-failed`, `is-same-area`, `format-session` (times, days and weekdays in both languages), `availability` (next open session, today's sessions), `booking-choice` (P4's day and session in the URL; `toSessionPath` goes back to it), `booking-rows` (date, session and fee for `BookingSummary`; `formatFee`, `formatSession`), `phone` (clean, check and show mobile numbers), `use-hold-time-left` (counts down with the server's clock), `use-hold` (that countdown with "I need more time"; use this one on booking pages), `utr` (clean and show UTR numbers), `payment-status` (which bookings belong on P8, and who can send a proof again), `upi-link` (opens a UPI app with the amount filled in), `doctor-link-state` (what a card passes to P3), `get-initial`, `get-first-name`, `token-details` (words on P9's ticket, picture and message), `token-image` (saves the PNG), `share-booking`, `visit-stage` (before, during or after the visit, by the server's clock), `get-position`, `safe-next-path`, `query-client`, `env`
 
 `index.css`: colours, sizes and `type-*` text classes. Each page keeps its English and Telugu words in `pages/<name>-text.ts`.
 
@@ -65,11 +70,14 @@ Not listed means not built. New routes go in `frontend/src/router.tsx`, inside `
 - `modules/auth/`: `POST /auth/google`, `POST /auth/logout`, `GET /me`; `requireUser(req)` in `session.ts`
 - `modules/doctors/`: `GET /areas`, `GET /doctors` (`area`, `lat`, `lng`, `spec`, `today`, `sort`, `page`, `limit`); for P3, in `doctor-profile.service.ts`: `GET /doctors/:id`, `/doctors/:id/availability` (`from`, `days`), `/doctors/:id/feedback` (`page`, `limit`)
 - `modules/bookings/`: `POST /bookings` (holds a seat), `GET /bookings?tab=upcoming` (confirmed, and payments without a token; from today on), `GET /bookings/:id`, `PUT /bookings/:id/patient` (confirms, or keeps the hold for UPI), `POST /bookings/:id/extend`; `online-booking.ts` decides if a clinic can be booked online; `seats.ts` is the only place for seat counts, the 30-minute cut-off and the time estimate
-- `modules/payments/`: `POST /bookings/:id/payment-proof` (first, second and late proofs; gives a late one a seat if one is free); `screenshot-image.ts` turns pictures into WebP; `screenshot-store.ts` is the only place that saves them, in the database or an image service
+- `modules/clinics/`: `requireClinicRole(req, clinicId, roles)` in `clinic-members.ts`, for every route under `/clinics/:clinicId`
+- `modules/payments/`, for R3 in `payment-checks.service.ts`: `/clinics/:clinicId/payment-proofs`, and there `/:proofId/screenshot`, `/approve`, `/reject`, `/undo`
+- `modules/payments/`, for patients: `POST /bookings/:id/payment-proof` (first, second and late proofs; gives a late one a seat if one is free); `screenshot-image.ts` turns pictures into WebP; `screenshot-store.ts` is the only place that saves and reads them, in the database or an image service
 - `modules/family/`: `GET /me/family`; `saveFamilyMember` is used when a booking is confirmed
 - `modules/health/`: `GET /health`, `GET /health/live`
 - `lib/`: `app-error` (`AppError`), `india-time` (`getIndiaNow`, `addDays`, `toIndiaDate`)
 - `middleware/errors.ts`: turns errors into responses
-- `db/schema.ts`: `users`, `loginSessions`, `clinics`, `doctors`, `sessions`, `feedback`, `familyMembers`, `bookings`, `paymentProofs`, `paymentScreenshots`; sample data in `db/seed.ts`
+- `db/add-staff.ts`: `npm run staff:add` gives someone a role at a clinic
+- `db/schema.ts`: `users`, `loginSessions`, `clinics`, `clinicMembers`, `doctors`, `sessions`, `feedback`, `familyMembers`, `bookings`, `paymentProofs`, `paymentScreenshots`; sample data in `db/seed.ts`
 
-Types used by both sides: `shared/` (`api-error`, `auth`, `bookings`, `doctors`, `family`, `health`).
+Types used by both sides: `shared/` (`api-error`, `auth`, `bookings`, `doctors`, `family`, `health`, `payment-checks`).

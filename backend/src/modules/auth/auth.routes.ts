@@ -14,7 +14,7 @@ authRoutes.post("/auth/google", async (req, res) => {
   const { code } = googleSignInSchema.parse(req.body)
   const user = await signInWithGoogle(code)
   await startSession(res, user.id)
-  res.json(toCurrentUser(user))
+  res.json(await toCurrentUser(user))
 })
 
 authRoutes.post("/auth/logout", async (req, res) => {
@@ -25,5 +25,5 @@ authRoutes.post("/auth/logout", async (req, res) => {
 authRoutes.get("/me", async (req, res) => {
   const user = await requireUser(req)
   // The answer is personal, so no browser or server in between may keep a copy.
-  res.set("Cache-Control", "no-store").json(toCurrentUser(user))
+  res.set("Cache-Control", "no-store").json(await toCurrentUser(user))
 })

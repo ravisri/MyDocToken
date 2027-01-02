@@ -348,6 +348,9 @@
 @layer base {
   * { border-color: var(--border); }
   html { scroll-padding-block: 5rem 7rem; } /* focused fields never hide behind the header or action bar (2.4.11) */
+  @media (width < 64rem) {
+    html:has([data-bottom-bars]) { scroll-padding-bottom: 16rem; } /* staff pages: buttons and menu together */
+  }
   body { background: var(--background); color: var(--foreground); font-family: var(--font-sans); font-size: 1.0625rem; line-height: 1.6; }
   :focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
   button:not(:disabled), [role="button"] { cursor: pointer; }

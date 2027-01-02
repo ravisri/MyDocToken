@@ -38,5 +38,5 @@ export function StatusChip({ status }: { status: Booking["status"] }) {
 
 function getName(status: Booking["status"]): keyof typeof looks {
   if (status === "PAYMENT_PENDING") return "pending"
-  return status === "PAYMENT_REJECTED" ? "rejected" : "expired"
+  return status === "EXPIRED" ? "expired" : "rejected"
 }

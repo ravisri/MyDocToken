@@ -55,7 +55,10 @@ export type Booking = {
   token: number
   /** ISO format */
   estimatedAt: string
-  /** When the seat is released. Only for a booking that is or was held. */
+  /**
+   * When the seat is released: the end of a hold, or after a rejection the end of the second try.
+   * Says nothing in any other status.
+   */
   holdExpiresAt: string | null
   /** "I need more time" works once per hold. */
   canExtend: boolean
@@ -92,7 +95,8 @@ export type Booking = {
   upi: { id: string; payeeName: string } | null
   /**
    * The latest payment proof, or null when none was sent. An EXPIRED booking with a proof was
-   * paid too late, when no seat was free: the clinic has to give the money back.
+   * paid too late, when no seat was free: the clinic has to give the money back. A RELEASED one
+   * was rejected twice, or the second try did not come in time.
    */
   payment: {
     utr: string
@@ -108,7 +112,7 @@ export type BookingListResponse = {
   /** Confirmed. */
   bookings: Booking[]
   /**
-   * UPI payments without a token yet: being checked, rejected, or paid too late. Also when the
+   * UPI payments without a token: being checked, rejected, or paid too late. Also when the
    * time ended before a proof was sent, until the session is over: the patient may have paid.
    */
   payments: Booking[]

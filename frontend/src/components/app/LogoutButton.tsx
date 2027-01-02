@@ -6,8 +6,17 @@ import { AppButton } from "@/components/app/AppButton"
 import { patientNavText } from "@/components/app/patient-nav-text"
 import { useLanguageStore } from "@/stores/language-store"
 
-/** Shown only when signed in. Phones and tablets show just the icon. */
-export function LogoutButton({ className }: { className?: string }) {
+type LogoutButtonProps = {
+  /** Shows the words on every screen size. */
+  hasLabel?: boolean
+  className?: string
+}
+
+/** Shown only when signed in. Phones and tablets show just the icon, unless it has a label. */
+export function LogoutButton({
+  hasLabel = false,
+  className,
+}: LogoutButtonProps) {
   const language = useLanguageStore((state) => state.language)
   const text = patientNavText[language]
   const { data: user } = useCurrentUser()
@@ -28,12 +37,18 @@ export function LogoutButton({ className }: { className?: string }) {
         )}
       >
         <LogOut className="size-5" aria-hidden />
-        <span className="sr-only lg:not-sr-only">{text.logout}</span>
+        <span className={cn(!hasLabel && "sr-only lg:not-sr-only")}>
+          {text.logout}
+        </span>
       </AppButton>
       {signOut.isError && (
         <p
           role="alert"
-          className="absolute top-full right-0 z-20 mt-2 w-60 rounded-lg bg-destructive-soft px-3 py-2 type-caption text-destructive-soft-foreground shadow-float"
+          className={cn(
+            "mt-2 rounded-lg bg-destructive-soft px-3 py-2 type-caption text-destructive-soft-foreground",
+            // In a menu there is space below the button. In a header it floats over the page.
+            !hasLabel && "absolute top-full right-0 z-20 w-60 shadow-float"
+          )}
         >
           {text.logoutFailed}
         </p>

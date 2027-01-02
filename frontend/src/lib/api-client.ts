@@ -36,6 +36,11 @@ function buildUrl(path: string, params: QueryParams = {}) {
   return `${API_BASE_URL}${path}${query ? `?${query}` : ""}`
 }
 
+/** Full address of a file from the API, for <img> and links. */
+export function toApiUrl(path: string): string {
+  return buildUrl(path)
+}
+
 function isApiErrorBody(body: unknown): body is ApiErrorBody {
   return (
     typeof body === "object" &&

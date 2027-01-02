@@ -17,6 +17,12 @@ const en = {
   /** When they found it, but something is wrong. */
   notAcceptedTitle: "The clinic could not accept your payment",
   rejectedDetail: "You can send the details one more time.",
+  /** Rejected twice, or the second try did not come in time. */
+  releasedTitle: "Your seat was released",
+  releasedDetail: "The clinic could not accept your payment.",
+  releasedAdvice:
+    "If the money has left your account, call the clinic and tell them your UTR number. Do not pay again before that.",
+  keptUntil: (time: string) => `Your seat is kept until ${time}.`,
   expiredTitle: "Your seat hold has ended",
   expiredDetail: "The 10 minutes are over.",
   noSeatTitle: "No seat is free now",
@@ -93,6 +99,11 @@ const te: PaymentStatusText = {
   rejectedTitle: "క్లినిక్‌కు మీ చెల్లింపు కనిపించలేదు",
   notAcceptedTitle: "క్లినిక్ మీ చెల్లింపును అంగీకరించలేదు",
   rejectedDetail: "మీరు వివరాలను మరోసారి పంపవచ్చు.",
+  releasedTitle: "మీ సీటు ఇప్పుడు మీకు లేదు",
+  releasedDetail: "క్లినిక్ మీ చెల్లింపును అంగీకరించలేదు.",
+  releasedAdvice:
+    "మీ ఖాతా నుంచి డబ్బు వెళ్లి ఉంటే, క్లినిక్‌కు కాల్ చేసి మీ UTR నంబర్ చెప్పండి. అంతకు ముందు మళ్లీ చెల్లించకండి.",
+  keptUntil: (time) => `మీ సీటు ${time} వరకు ఉంటుంది.`,
   expiredTitle: "మీ సీటు ఉంచిన సమయం ముగిసింది",
   expiredDetail: "10 నిమిషాలు అయిపోయాయి.",
   noSeatTitle: "ఇప్పుడు సీటు ఖాళీ లేదు",
@@ -167,5 +178,6 @@ export function getStatusTitle(
       payment?.rejection === "SCREENSHOT_UNCLEAR"
     return isFound ? text.notAcceptedTitle : text.rejectedTitle
   }
+  if (status === "RELEASED") return text.releasedTitle
   return payment ? text.noSeatTitle : text.expiredTitle
 }

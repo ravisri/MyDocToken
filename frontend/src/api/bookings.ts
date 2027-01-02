@@ -13,6 +13,7 @@ import {
 
 import { familyKey } from "@/api/family"
 import { apiGet, apiPost, apiPostForm, apiPut } from "@/lib/api-client"
+import { isPaymentOpen } from "@/lib/payment-status"
 
 const bookingKey = (bookingId: string) => ["booking", bookingId]
 const upcomingBookingsKey = ["bookings", "upcoming"]
@@ -52,7 +53,7 @@ export function useBooking(bookingId: string) {
     queryFn: ({ signal }) =>
       apiGet<Booking>(`/bookings/${encodeURIComponent(bookingId)}`, { signal }),
     refetchInterval: ({ state: { data } }) => {
-      if (data?.status === "PAYMENT_PENDING") return PAYMENT_CHECK_MS
+      if (data && isPaymentOpen(data)) return PAYMENT_CHECK_MS
       return data?.status === "CONFIRMED" &&
         data.session.date === data.serverDate
         ? MINUTE_MS
@@ -72,9 +73,7 @@ export function useUpcomingBookings() {
     // A booking can expire or be confirmed at any moment, so never trust an older answer.
     refetchOnMount: "always",
     refetchInterval: ({ state: { data } }) =>
-      data?.payments.some(({ status }) => status === "PAYMENT_PENDING")
-        ? PAYMENT_CHECK_MS
-        : false,
+      data?.payments.some(isPaymentOpen) ? PAYMENT_CHECK_MS : false,
   })
 }
 

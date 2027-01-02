@@ -9,6 +9,11 @@ import { PatientHeader } from "@/components/app/PatientHeader"
 import { ThemeButton } from "@/components/app/ThemeButton"
 import { TokenBird } from "@/components/app/TokenBird"
 import { getSafeNextPath } from "@/lib/safe-next-path"
+import {
+  findStaffClinic,
+  RECEPTION_PATH,
+  receptionRoles,
+} from "@/lib/staff-clinic"
 import { signInText, type SignInText } from "@/pages/sign-in-text"
 import { useLanguageStore } from "@/stores/language-store"
 
@@ -21,7 +26,11 @@ export function SignInPage() {
 
   // Runs for people already signed in, and again right after a successful sign-in.
   if (user) {
-    return <Navigate to={getSafeNextPath(searchParams.get("next"))} replace />
+    const nextPath = getSafeNextPath(searchParams.get("next"))
+    // Staff who did not ask for a certain page start at work.
+    const isStaff = findStaffClinic(user, receptionRoles) !== undefined
+    const path = isStaff && nextPath === "/" ? RECEPTION_PATH : nextPath
+    return <Navigate to={path} replace />
   }
 
   return (

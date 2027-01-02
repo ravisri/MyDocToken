@@ -57,6 +57,13 @@
       "when": 1798871635603,
       "tag": "0007_payment_status",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798876793453,
+      "tag": "0008_payment_reviews",
+      "breakpoints": true
     }
   ]
 }

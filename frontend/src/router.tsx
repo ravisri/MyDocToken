@@ -5,12 +5,15 @@ import {
 } from "react-router-dom"
 
 import { RequireSignIn } from "@/components/app/RequireSignIn"
+import { RequireStaff } from "@/components/app/RequireStaff"
+import { RECEPTION_PATH, receptionRoles } from "@/lib/staff-clinic"
 import { BookingPage } from "@/pages/BookingPage"
 import { DoctorProfilePage } from "@/pages/DoctorProfilePage"
 import { DoctorsPage } from "@/pages/DoctorsPage"
 import { HomePage } from "@/pages/HomePage"
 import { NotFoundPage } from "@/pages/NotFoundPage"
 import { PatientDetailsPage } from "@/pages/PatientDetailsPage"
+import { PaymentChecksPage } from "@/pages/PaymentChecksPage"
 import { PaymentPage } from "@/pages/PaymentPage"
 import { PaymentProofPage } from "@/pages/PaymentProofPage"
 import { PaymentStatusPage } from "@/pages/PaymentStatusPage"
@@ -49,6 +52,14 @@ export const router = createBrowserRouter([
             element: <PaymentStatusPage />,
           },
           { path: "/bookings/:bookingId", element: <TokenPage /> },
+
+          // Clinic staff only.
+          {
+            element: <RequireStaff roles={receptionRoles} />,
+            children: [
+              { path: RECEPTION_PATH, element: <PaymentChecksPage /> },
+            ],
+          },
         ],
       },
 

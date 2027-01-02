@@ -10,6 +10,7 @@ export type ApiErrorCode =
   | "HOLD_EXPIRED"
   | "EXTEND_LIMIT"
   | "IMAGE_NOT_VALID"
+  | "ALREADY_REVIEWED"
   | "SERVICE_UNAVAILABLE"
   | "INTERNAL"
 
