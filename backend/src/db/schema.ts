@@ -280,7 +280,15 @@ export const bookings = pgTable(
   ]
 )
 
-/** What staff did with a booking on the day, and who. "Undo" reads the last one. */
+export const bookingEventKindEnum = pgEnum("booking_event_kind", [
+  "QUEUE",
+  "PAID",
+  "EDITED",
+  "CANCELLED",
+  "MOVED",
+])
+
+/** What staff did with a booking, and who. "Undo" reads the last one of its kind. */
 export const bookingEvents = pgTable(
   "booking_events",
   {
@@ -288,13 +296,21 @@ export const bookingEvents = pgTable(
     bookingId: uuid("booking_id")
       .notNull()
       .references(() => bookings.id),
+    kind: bookingEventKindEnum("kind").notNull().default("QUEUE"),
+    // QUEUE and MOVED change the patient's place. For any other kind both are the same.
     fromStatus: queueStatusEnum("from_status").notNull(),
     toStatus: queueStatusEnum("to_status").notNull(),
     fromTurnsToWait: integer("from_turns_to_wait").notNull(),
+    // Only for MOVED: where the booking was. That token is never given again, see seats.ts.
+    fromSessionId: uuid("from_session_id").references(() => sessions.id),
+    fromToken: integer("from_token"),
     staffId: uuid("staff_id").references(() => users.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index("booking_events_booking_id_idx").on(table.bookingId)]
+  (table) => [
+    index("booking_events_booking_id_idx").on(table.bookingId),
+    index("booking_events_from_session_id_idx").on(table.fromSessionId),
+  ]
 )
 
 // Keep the same as the stores in modules/payments/screenshot-store.ts.

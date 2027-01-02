@@ -6,6 +6,7 @@ import {
   Clock,
   Stethoscope,
   Undo2,
+  UserPlus,
   Wallet,
   X,
   type LucideIcon,
@@ -32,10 +33,17 @@ const looks: Record<
   },
 }
 
-type ChipProps = { patient: QueuePatient; text: TodayQueueText }
+type StatusFields = Pick<QueuePatient, "status" | "callsBefore">
+
+type StatusChipProps = { patient: StatusFields; text: TodayQueueText }
+
+type FeeDueChipProps = {
+  patient: Pick<QueuePatient, "feeDue">
+  text: TodayQueueText
+}
 
 /** Where a patient stands in the queue. */
-export function QueueStatusChip({ patient, text }: ChipProps) {
+export function QueueStatusChip({ patient, text }: StatusChipProps) {
   const { icon, color } = looks[patient.status]
   return (
     <Chip icon={icon} color={color}>
@@ -45,13 +53,27 @@ export function QueueStatusChip({ patient, text }: ChipProps) {
 }
 
 /** "₹250 due". Shows nothing when the fee is paid. */
-export function FeeDueChip({ patient, text }: ChipProps) {
+export function FeeDueChip({ patient, text }: FeeDueChipProps) {
   if (patient.feeDue === null) return null
   return (
     <Chip icon={Wallet} color={warning}>
       {text.due(formatFee(patient.feeDue))}
     </Chip>
   )
+}
+
+const otherLooks = {
+  walkIn: { icon: UserPlus, color: "bg-muted text-foreground" },
+  seen: { icon: Check, color: "bg-muted text-foreground" },
+  paid: { icon: Check, color: "bg-success-soft text-success-soft-foreground" },
+  cancelled: looks.NO_SHOW,
+}
+
+type BookingChipProps = { look: keyof typeof otherLooks; children: string }
+
+/** What R4 shows beside the place in the queue. */
+export function BookingChip({ look, children }: BookingChipProps) {
+  return <Chip {...otherLooks[look]}>{children}</Chip>
 }
 
 type LookProps = { icon: LucideIcon; color: string; children: ReactNode }
@@ -71,7 +93,7 @@ function Chip({ icon: Icon, color, children }: LookProps) {
 }
 
 function getStatusName(
-  { status, callsBefore }: QueuePatient,
+  { status, callsBefore }: StatusFields,
   text: TodayQueueText
 ): string {
   switch (status) {

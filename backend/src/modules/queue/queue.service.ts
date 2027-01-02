@@ -125,7 +125,7 @@ export async function undoQueueChange(clinicId: string, bookingId: string): Prom
     const [last] = await tx
       .select()
       .from(bookingEvents)
-      .where(eq(bookingEvents.bookingId, bookingId))
+      .where(and(eq(bookingEvents.bookingId, bookingId), eq(bookingEvents.kind, "QUEUE")))
       .orderBy(desc(bookingEvents.createdAt))
       .limit(1)
     if (!last || last.toStatus !== booking.queueStatus || !canStillUndo(last.createdAt)) {

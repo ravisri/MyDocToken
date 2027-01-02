@@ -8,24 +8,18 @@ import {
 import type { AddWalkInRequest, WalkInPayment } from "@shared/walk-ins"
 
 import { useKnownPatients } from "@/api/walk-ins"
-import { AppInput } from "@/components/app/AppInput"
-import { FormField } from "@/components/app/FormField"
 import { KnownPatients } from "@/components/app/KnownPatients"
+import { PatientFields } from "@/components/app/PatientFields"
 import { PaymentPicker } from "@/components/app/PaymentPicker"
-import { PhoneInput } from "@/components/app/PhoneInput"
-import { isAge } from "@/lib/age"
 import { formatFee } from "@/lib/booking-rows"
+import { getPatientErrors, type TypedPatient } from "@/lib/patient-errors"
 import { isMobileNumber } from "@/lib/phone"
 import type { WalkInText } from "@/pages/walk-in-text"
 
 /** What the reception typed. The page keeps it, so it is still there after "Undo". */
-export type WalkInFields = {
-  /** Only digits, without +91 */
-  phone: string
-  name: string
-  age: string
-  payment: WalkInPayment | null
-}
+export type WalkInFields = TypedPatient & { payment: WalkInPayment | null }
+
+const payments: WalkInPayment[] = ["CASH", "UPI", "LATER"]
 
 export const emptyWalkIn: WalkInFields = {
   phone: "",
@@ -101,67 +95,30 @@ export function WalkInForm({
       onSubmit={handleSubmit}
       className="flex min-w-0 flex-col gap-4 rounded-xl border bg-card p-4 text-card-foreground lg:gap-5 lg:p-6"
     >
-      <FormField label={text.phone} error={errors.phone}>
-        {(props) => (
-          <PhoneInput
-            {...props}
-            name="phone"
-            autoComplete="off"
-            value={fields.phone}
-            onValueChange={(phone) => onFieldsChange({ ...fields, phone })}
+      <PatientFields
+        patient={fields}
+        errors={errors}
+        text={text}
+        onChange={(patient) => onFieldsChange({ ...fields, ...patient })}
+      >
+        {known && known.patients.length > 0 && (
+          <KnownPatients
+            patients={known.patients}
+            name={fields.name}
+            text={text}
+            onChoose={({ name, age }) =>
+              onFieldsChange({ ...fields, name, age: String(age) })
+            }
           />
         )}
-      </FormField>
-      {known && known.patients.length > 0 && (
-        <KnownPatients
-          patients={known.patients}
-          name={fields.name}
-          text={text}
-          onChoose={({ name, age }) =>
-            onFieldsChange({ ...fields, name, age: String(age) })
-          }
-        />
-      )}
-      <div className="grid grid-cols-[minmax(0,1fr)_5.5rem] gap-3">
-        <FormField label={text.name} error={errors.name}>
-          {(props) => (
-            <AppInput
-              {...props}
-              name="name"
-              autoComplete="off"
-              maxLength={80}
-              value={fields.name}
-              onChange={(event) =>
-                onFieldsChange({ ...fields, name: event.target.value })
-              }
-            />
-          )}
-        </FormField>
-        <FormField label={text.age} error={errors.age}>
-          {(props) => (
-            <AppInput
-              {...props}
-              name="age"
-              inputMode="numeric"
-              autoComplete="off"
-              maxLength={3}
-              value={fields.age}
-              onChange={(event) =>
-                onFieldsChange({
-                  ...fields,
-                  age: event.target.value.replace(/\D/g, ""),
-                })
-              }
-            />
-          )}
-        </FormField>
-      </div>
+      </PatientFields>
       <PaymentPicker
         name="payment"
         label={text.howToPay(formatFee(fee))}
+        options={payments}
+        optionLabels={text.payment}
         value={fields.payment}
         error={errors.payment}
-        text={text}
         onValueChange={(payment) => onFieldsChange({ ...fields, payment })}
       />
       {children}
@@ -171,16 +128,14 @@ export function WalkInForm({
 
 /** Only the fields that are wrong, in the order of the form. */
 function getErrors(
-  { phone, name, age, payment }: WalkInFields,
+  fields: WalkInFields,
   text: WalkInText
 ): Partial<Record<keyof WalkInFields, string>> {
-  const errors: Partial<Record<keyof WalkInFields, string>> = {}
-  if (!isMobileNumber(phone)) {
-    errors.phone = phone.length < 10 ? text.phoneError : text.notMobileError
-  }
-  if (!name.trim()) errors.name = text.nameError
-  if (!isAge(age)) errors.age = age ? text.ageRangeError : text.ageError
-  if (payment === null) errors.payment = text.paymentError
+  const errors: Partial<Record<keyof WalkInFields, string>> = getPatientErrors(
+    fields,
+    text
+  )
+  if (fields.payment === null) errors.payment = text.paymentError
   return errors
 }
 

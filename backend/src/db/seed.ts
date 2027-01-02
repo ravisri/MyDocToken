@@ -258,6 +258,10 @@ async function seed() {
           paidAt: isPaid ? new Date() : null,
           paidWith: isPaid ? ("UPI" as const) : null,
           ...patient,
+          ...(patient.patientName && {
+            patientPhone: SAMPLE_PHONE,
+            problems: isWalkIn ? [] : ["FEVER" as const],
+          }),
           ...(!isConfirmed && {
             patientName: samplePayments[index - confirmed]?.patientName,
             patientAge: 30,

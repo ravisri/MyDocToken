@@ -17,7 +17,8 @@ import { apiGet, apiPost } from "@/lib/api-client"
 /** How often to look for tokens given to others. */
 const REFRESH_MS = 15_000
 
-const sessionsKey = (clinicId: string) => [
+/** Also for other changes that free or take a seat. */
+export const sessionsKey = (clinicId: string) => [
   "clinic",
   clinicId,
   "walk-in-sessions",

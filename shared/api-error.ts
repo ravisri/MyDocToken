@@ -13,6 +13,7 @@ export type ApiErrorCode =
   | "ALREADY_REVIEWED"
   | "QUEUE_CHANGED"
   | "ALREADY_IN_QUEUE"
+  | "BOOKING_CHANGED"
   | "SERVICE_UNAVAILABLE"
   | "INTERNAL"
 

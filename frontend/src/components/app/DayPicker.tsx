@@ -23,6 +23,8 @@ type DayPickerProps = {
   /** Today in India, from the server. */
   serverDate: string
   value: string
+  /** The picker is in a narrow column, so the days never all fit, not even on desktop. */
+  isNarrow?: boolean
   text: BookingText
   onValueChange: (date: string) => void
 }
@@ -32,6 +34,7 @@ export function DayPicker({
   days,
   serverDate,
   value,
+  isNarrow = false,
   text,
   onValueChange,
 }: DayPickerProps) {
@@ -106,11 +109,11 @@ export function DayPicker({
         <h2 id={`${id}-title`} className="type-heading">
           {text.whichDay}
         </h2>
-        {/* From 640px on, all 8 days fit. */}
+        {/* From 640px on, all 8 days fit in a wide column. */}
         <AppButton
           variant="ghost"
           onClick={showOtherDates}
-          className="px-0 text-primary sm:hidden"
+          className={cn("px-0 text-primary", !isNarrow && "sm:hidden")}
         >
           {isAtEnd && <ChevronLeft className="size-5" aria-hidden />}
           {isAtEnd ? text.earlierDates : text.laterDates}

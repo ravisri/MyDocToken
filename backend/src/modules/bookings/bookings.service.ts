@@ -181,6 +181,10 @@ export async function lockSessionOf(tx: Transaction, bookingId: string) {
     .for("update", { of: sessions })
   const [booking] = await tx.select().from(bookings).where(eq(bookings.id, bookingId))
   if (!row || !booking) throw new AppError(404, "NOT_FOUND", "This booking does not exist")
+  // While this request waited, the booking moved to a session that is not locked.
+  if (booking.sessionId !== row.session.id) {
+    throw new AppError(409, "BOOKING_CHANGED", "This booking has just moved")
+  }
   return { ...row, booking }
 }
 
@@ -371,7 +375,7 @@ function getStatus(booking: BookingRow): Booking["status"] {
   return booking.status
 }
 
-function getPatient({ patientName, patientAge, patientPhone }: BookingRow): Booking["patient"] {
+export function getPatient({ patientName, patientAge, patientPhone }: BookingRow): Booking["patient"] {
   if (patientName === null || patientAge === null || patientPhone === null) return null
   return { name: patientName, age: patientAge, phone: patientPhone }
 }

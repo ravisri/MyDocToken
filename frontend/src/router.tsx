@@ -10,8 +10,10 @@ import {
   PAYMENT_CHECKS_PATH,
   RECEPTION_PATH,
   receptionRoles,
+  toBookingPage,
   WALK_IN_PATH,
 } from "@/lib/staff-clinic"
+import { BookingDetailsPage } from "@/pages/BookingDetailsPage"
 import { BookingPage } from "@/pages/BookingPage"
 import { DoctorProfilePage } from "@/pages/DoctorProfilePage"
 import { DoctorsPage } from "@/pages/DoctorsPage"
@@ -67,6 +69,10 @@ export const router = createBrowserRouter([
               { path: RECEPTION_PATH, element: <TodayQueuePage /> },
               { path: PAYMENT_CHECKS_PATH, element: <PaymentChecksPage /> },
               { path: WALK_IN_PATH, element: <WalkInPage /> },
+              {
+                path: toBookingPage(":bookingId"),
+                element: <BookingDetailsPage />,
+              },
             ],
           },
         ],

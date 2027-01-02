@@ -1,0 +1,2 @@
+CREATE TYPE "public"."booking_event_kind" AS ENUM('QUEUE', 'PAID', 'EDITED', 'CANCELLED');--> statement-breakpoint
+ALTER TABLE "booking_events" ADD COLUMN "kind" "booking_event_kind" DEFAULT 'QUEUE' NOT NULL;

@@ -4,40 +4,47 @@ import { cn } from "cn"
 import { Banknote, Clock, Smartphone, type LucideIcon } from "lucide-react"
 
 import { FieldErrorText } from "@/components/app/FieldErrorText"
-import type { WalkInText } from "@/pages/walk-in-text"
 
-const options: { value: WalkInPayment; icon: LucideIcon }[] = [
-  { value: "CASH", icon: Banknote },
-  { value: "UPI", icon: Smartphone },
-  { value: "LATER", icon: Clock },
-]
+const icons: Record<WalkInPayment, LucideIcon> = {
+  CASH: Banknote,
+  UPI: Smartphone,
+  LATER: Clock,
+}
 
-type PaymentPickerProps = {
+type PaymentPickerProps<Payment extends WalkInPayment> = {
   /** Of the inputs, so the form can move the focus here. */
   name: string
   label: string
-  value: WalkInPayment | null
+  /** For screen readers only, when the page already shows the question. */
+  isLabelHidden?: boolean
+  options: readonly Payment[]
+  optionLabels: Record<Payment, string>
+  value: Payment | null
   error?: string
-  text: WalkInText
-  onValueChange: (value: WalkInPayment) => void
+  onValueChange: (value: Payment) => void
 }
 
 /** How someone at the desk pays. */
-export function PaymentPicker({
+export function PaymentPicker<Payment extends WalkInPayment>({
   name,
   label,
+  isLabelHidden = false,
+  options,
+  optionLabels,
   value,
   error,
-  text,
   onValueChange,
-}: PaymentPickerProps) {
+}: PaymentPickerProps<Payment>) {
   const errorId = useId()
 
   return (
     <fieldset className="min-w-0">
-      <legend className="mb-1 type-label">{label}</legend>
-      <div className="grid grid-cols-3 gap-2">
-        {options.map(({ value: option, icon: Icon }) => {
+      <legend className={isLabelHidden ? "sr-only" : "mb-1 type-label"}>
+        {label}
+      </legend>
+      <div className="grid auto-cols-fr grid-flow-col gap-2">
+        {options.map((option) => {
+          const Icon: LucideIcon = icons[option]
           const checked = option === value
           return (
             <label
@@ -61,7 +68,7 @@ export function PaymentPicker({
               />
               <Icon className="size-5 shrink-0" aria-hidden />
               <span className="max-w-full wrap-break-word">
-                {text.payment[option]}
+                {optionLabels[option]}
               </span>
             </label>
           )

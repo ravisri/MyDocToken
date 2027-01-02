@@ -23,10 +23,13 @@ type StaffLayoutProps = {
   page: ReceptionPage
   /** Things to do on a page, shown in the side menu. 0 shows nothing. */
   counts?: Partial<Record<ReceptionPage, number>>
-  /** Phones and tablets: a round link before the clinic name. */
-  back?: { to: string; label: string }
+  /**
+   * Phones and tablets: a round link before the clinic name. Desktop: only with desktopLabel,
+   * as a link above the title.
+   */
+  back?: { to: string; label: string; desktopLabel?: string }
   title: string
-  subtitle: ReactNode
+  subtitle?: ReactNode
   /** Main button of the page, beside the title. Desktop only: phones have actionBar. */
   titleAction?: ReactNode
   /** Main buttons of the page. On phones and tablets they stay above the bottom menu. */
@@ -77,8 +80,19 @@ export function StaffLayout({
               {user && <StaffAccountMenu user={user} role={clinic.role} />}
             </div>
             <div className="min-w-0">
+              {back?.desktopLabel && (
+                <Link
+                  to={back.to}
+                  className="-mt-3 hidden min-h-(--control) w-fit items-center gap-1 type-label text-primary hover:text-foreground lg:flex"
+                >
+                  <ArrowLeft className="size-5 shrink-0" aria-hidden />
+                  {back.desktopLabel}
+                </Link>
+              )}
               <h1 className="type-title">{title}</h1>
-              <p className="type-body lg:text-muted-foreground">{subtitle}</p>
+              {subtitle !== undefined && (
+                <p className="type-body lg:text-muted-foreground">{subtitle}</p>
+              )}
             </div>
             {titleAction && (
               <div className="hidden shrink-0 lg:block">{titleAction}</div>

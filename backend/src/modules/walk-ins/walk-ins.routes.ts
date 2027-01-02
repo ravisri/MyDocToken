@@ -40,7 +40,7 @@ walkInRoutes.post("/clinics/:clinicId/walk-ins", async (req, res) => {
 
 walkInRoutes.post("/clinics/:clinicId/walk-ins/:bookingId/undo", async (req, res) => {
   const { clinicId, bookingId } = walkInSchema.parse(req.params)
-  await requireClinicRole(req, clinicId, ROLES)
-  await undoWalkIn(clinicId, bookingId)
+  const user = await requireClinicRole(req, clinicId, ROLES)
+  await undoWalkIn(user.id, clinicId, bookingId)
   res.status(204).end()
 })

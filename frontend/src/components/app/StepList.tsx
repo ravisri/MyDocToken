@@ -1,14 +1,17 @@
 import { cn } from "cn"
 import type { LucideIcon } from "lucide-react"
 
-type Tone = "now" | "next"
+type Tone = "now" | "next" | "done"
 
 type StepListProps = {
   steps: {
     icon: LucideIcon
     title: string
     detail: string
-    /** Only for steps that happen by themselves: "now" is running, "next" has not started. */
+    /**
+     * Only for steps that happen by themselves: "now" is running, "next" has not started.
+     * "done" is green, for money that arrived.
+     */
     tone?: Tone
   }[]
 }
@@ -16,15 +19,17 @@ type StepListProps = {
 const toneClass: Record<Tone, string> = {
   now: "bg-warning-soft text-warning-soft-foreground",
   next: "bg-muted text-foreground",
+  done: "bg-success-soft text-success-soft-foreground",
 }
 
 /** Numbered by order: each circle is joined to the next one by a line. */
 export function StepList({ steps }: StepListProps) {
   return (
     <ol>
-      {steps.map(({ icon: Icon, title, detail, tone }) => (
+      {steps.map(({ icon: Icon, title, detail, tone }, index) => (
         <li
-          key={title}
+          // The same thing can happen twice, so the title alone is not enough.
+          key={`${index} ${title}`}
           aria-current={tone === "now" ? "step" : undefined}
           className="relative grid grid-cols-[2.5rem_minmax(0,1fr)] gap-3 pb-5 not-last:before:absolute not-last:before:top-10 not-last:before:bottom-0 not-last:before:left-[19px] not-last:before:w-0.5 not-last:before:bg-border last:pb-0"
         >

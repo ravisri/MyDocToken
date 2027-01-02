@@ -8,6 +8,11 @@ export const RECEPTION_PATH = "/reception/queue"
 export const PAYMENT_CHECKS_PATH = "/reception/payments"
 export const WALK_IN_PATH = "/reception/walk-in"
 
+/** R4 */
+export function toBookingPage(bookingId: string) {
+  return `/reception/bookings/${bookingId}`
+}
+
 /** R1 or R2 with the same session open. Without a session, the page chooses one. */
 export function toSessionPage(path: string, sessionId: string | undefined) {
   return sessionId ? `${path}?session=${sessionId}` : path

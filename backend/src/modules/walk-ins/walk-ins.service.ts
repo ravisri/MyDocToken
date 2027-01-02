@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNotNull, ne, sql } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, isNotNull } from "drizzle-orm"
 import type {
   AddWalkInRequest,
   KnownPatientsResponse,
@@ -11,6 +11,7 @@ import { AppError } from "../../lib/app-error.js"
 import { getIndiaNow } from "../../lib/india-time.js"
 import { canStillUndo } from "../../lib/undo.js"
 import { lockSessionOf } from "../bookings/bookings.service.js"
+import { checkNotInQueue } from "../bookings/same-patient.js"
 import {
   countSeats,
   estimateNextVisit,
@@ -107,22 +108,7 @@ export async function addWalkIn(
 
     // They booked online, or the desk pressed again because the first answer was lost.
     // Before the seats: the lost one may have taken the last seat.
-    const [existing] = await tx
-      .select({ id: bookings.id })
-      .from(bookings)
-      .where(
-        and(
-          eq(bookings.sessionId, sessionId),
-          eq(bookings.status, "CONFIRMED"),
-          ne(bookings.queueStatus, "DONE"),
-          eq(bookings.patientPhone, phone),
-          sql`lower(${bookings.patientName}) = lower(${name})`
-        )
-      )
-      .limit(1)
-    if (existing) {
-      throw new AppError(409, "ALREADY_IN_QUEUE", "This patient already has a token")
-    }
+    await checkNotInQueue(tx, sessionId, { name, phone })
 
     const counts = (await countSeats([sessionId], tx))(sessionId)
     const status = getWalkInStatus(session, counts, getIndiaNow())
@@ -167,7 +153,11 @@ export async function addWalkIn(
 }
 
 /** Takes back a token given a moment ago. The seat is free again, but its number is not reused. */
-export async function undoWalkIn(clinicId: string, bookingId: string): Promise<void> {
+export async function undoWalkIn(
+  staffId: string,
+  clinicId: string,
+  bookingId: string
+): Promise<void> {
   await db.transaction(async (tx) => {
     const { booking, clinic } = await lockSessionOf(tx, bookingId)
     if (clinic.id !== clinicId || booking.userId !== null) {
@@ -187,5 +177,13 @@ export async function undoWalkIn(clinicId: string, bookingId: string): Promise<v
       // The money goes back to the patient at the desk.
       .set({ status: "CANCELLED", paidAt: null, paidWith: null })
       .where(eq(bookings.id, bookingId))
+    await tx.insert(bookingEvents).values({
+      bookingId,
+      kind: "CANCELLED",
+      fromStatus: booking.queueStatus,
+      toStatus: booking.queueStatus,
+      fromTurnsToWait: booking.turnsToWait,
+      staffId,
+    })
   })
 }

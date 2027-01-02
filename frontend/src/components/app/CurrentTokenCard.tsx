@@ -1,5 +1,6 @@
 import type { QueuePatient } from "@shared/queue"
 
+import { PatientLink } from "@/components/app/PatientLink"
 import type { TodayQueueText } from "@/pages/today-queue-text"
 
 type CurrentTokenCardProps = {
@@ -25,9 +26,11 @@ export function CurrentTokenCard({
           {current ? (
             <>
               <p className="type-caption">{text.withDoctorNow}</p>
-              <p className="type-heading wrap-break-word">
-                {current.name ?? text.noName}
-              </p>
+              <PatientLink
+                patient={current}
+                text={text}
+                className="type-heading decoration-turn-foreground/50 hover:text-inherit focus-visible:outline-turn-foreground"
+              />
             </>
           ) : (
             <p className="type-heading">{text.nobodyWithDoctor}</p>

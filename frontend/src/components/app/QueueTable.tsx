@@ -1,6 +1,7 @@
 import type { QueuePatient } from "@shared/queue"
 import { cn } from "cn"
 
+import { PatientLink } from "@/components/app/PatientLink"
 import {
   QueueActions,
   type QueueActionsProps,
@@ -68,9 +69,7 @@ export function QueueTable({ patients, ...actionProps }: QueueTableProps) {
                   {patient.token}
                 </td>
                 <th scope="row" className={cellClass}>
-                  <span className="block type-label wrap-break-word">
-                    {patient.name ?? text.noName}
-                  </span>
+                  <PatientLink patient={patient} text={text} />
                   <span
                     className={cn(
                       "block type-caption",

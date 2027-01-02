@@ -2,7 +2,7 @@ import { and, count, eq, gt, inArray, max, or, sql, type SQL } from "drizzle-orm
 import type { SessionStatus } from "../../../../shared/doctors.js"
 import type { WalkInSession } from "../../../../shared/walk-ins.js"
 import { db } from "../../db/client.js"
-import { bookings, sessions, type Session } from "../../db/schema.js"
+import { bookingEvents, bookings, sessions, type Session } from "../../db/schema.js"
 import { addDays, toIndiaDate, type getIndiaNow } from "../../lib/india-time.js"
 
 /** Patients can book today and the next 7 days. */
@@ -19,7 +19,7 @@ export type SeatCounts = {
   /** UPI payment sent, or being corrected within its time limit. The seat is kept. */
   pending: number
   held: number
-  /** The highest token number given so far, also to people who cancelled. */
+  /** The highest token number given so far, also to people who cancelled or moved away. */
   lastToken: number
 }
 
@@ -35,27 +35,33 @@ const isPending = () =>
   )
 const isHeld = () => and(eq(bookings.status, "HELD"), hasTimeLeft())
 
-/** Counts the seats of many sessions in one query. Pass tx to count inside a transaction. */
+/** Counts the seats of many sessions at once. Pass tx to count inside a transaction. */
 export async function countSeats(
   sessionIds: string[],
   database: Pick<typeof db, "select"> = db
 ): Promise<(sessionId: string) => SeatCounts> {
-  const rows =
-    sessionIds.length === 0
-      ? []
-      : await database
-          .select({
-            sessionId: bookings.sessionId,
-            confirmed: sql<number>`count(*) filter (where ${isConfirmed})`.mapWith(Number),
-            pending: sql<number>`count(*) filter (where ${isPending()})`.mapWith(Number),
-            held: sql<number>`count(*) filter (where ${isHeld()})`.mapWith(Number),
-            lastToken: max(bookings.tokenNumber),
-          })
-          .from(bookings)
-          .where(inArray(bookings.sessionId, sessionIds))
-          .groupBy(bookings.sessionId)
+  if (sessionIds.length === 0) return () => ({ confirmed: 0, pending: 0, held: 0, lastToken: 0 })
+  // One after another: inside a transaction there is only one connection.
+  const rows = await database
+    .select({
+      sessionId: bookings.sessionId,
+      confirmed: sql<number>`count(*) filter (where ${isConfirmed})`.mapWith(Number),
+      pending: sql<number>`count(*) filter (where ${isPending()})`.mapWith(Number),
+      held: sql<number>`count(*) filter (where ${isHeld()})`.mapWith(Number),
+      lastToken: max(bookings.tokenNumber),
+    })
+    .from(bookings)
+    .where(inArray(bookings.sessionId, sessionIds))
+    .groupBy(bookings.sessionId)
+  // A moved booking is not in its old session any more, but its old number stays used.
+  const moved = await database
+    .select({ sessionId: bookingEvents.fromSessionId, lastToken: max(bookingEvents.fromToken) })
+    .from(bookingEvents)
+    .where(inArray(bookingEvents.fromSessionId, sessionIds))
+    .groupBy(bookingEvents.fromSessionId)
 
   const bySession = new Map(rows.map((row) => [row.sessionId, row]))
+  const movedTokens = new Map(moved.map((row) => [row.sessionId, row.lastToken]))
   // A session without bookings has no row.
   return (sessionId) => {
     const row = bySession.get(sessionId)
@@ -63,7 +69,7 @@ export async function countSeats(
       confirmed: row?.confirmed ?? 0,
       pending: row?.pending ?? 0,
       held: row?.held ?? 0,
-      lastToken: row?.lastToken ?? 0,
+      lastToken: Math.max(row?.lastToken ?? 0, movedTokens.get(sessionId) ?? 0),
     }
   }
 }

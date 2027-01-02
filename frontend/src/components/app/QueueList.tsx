@@ -1,5 +1,6 @@
 import type { QueuePatient } from "@shared/queue"
 
+import { PatientLink } from "@/components/app/PatientLink"
 import {
   QueueActions,
   type QueueActionsProps,
@@ -33,9 +34,7 @@ export function QueueList({ patients, ...actionProps }: QueueListProps) {
               {patient.token}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="type-label wrap-break-word">
-                {patient.name ?? text.noName}
-              </p>
+              <PatientLink patient={patient} text={text} />
               <p className="type-caption text-muted-foreground">
                 {getDetail(patient, text, language)}
               </p>
