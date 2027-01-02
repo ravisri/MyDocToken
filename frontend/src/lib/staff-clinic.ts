@@ -59,6 +59,11 @@ export function findWorkplace(user: CurrentUser | null | undefined) {
   return undefined
 }
 
+/** The first page after sign-in: work for clinic staff, Home for everyone else. */
+export function getStartPath(user: CurrentUser) {
+  return findWorkplace(user)?.path ?? "/"
+}
+
 /** The clinic of a page inside RequireStaff. */
 export function useStaffClinic(): StaffClinic {
   return useOutletContext<StaffClinic>()

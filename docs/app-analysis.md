@@ -92,6 +92,8 @@ Only sign-in, privacy and terms are public. This differs from the mockups, where
 - S1 leaves out the mockup's doctor summary, back link and "Not now" button. Doctors are visible only after sign-in, so a signed-out visitor has no doctor to show or page to return to.
 - Keep P2 filters in the URL so Back from P3 restores the list.
 - `next` must accept only internal paths starting with a single `/`; otherwise it is an open redirect.
+- After a logout, everyone starts on their first page. When a session ends by itself, `next` brings back only the same person. Back and Forward never open a page from before the last sign-in.
+- Owners can open every reception page, in the website and the API. (Chosen by the user.)
 - Booking pages load the booking, then redirect by status. Example: opening `/details` on a `CONFIRMED` booking goes to P9.
 
 ### Later batches

@@ -12,6 +12,7 @@ import {
 } from "@tanstack/react-query"
 
 import { ApiError, apiGet, apiPost } from "@/lib/api-client"
+import { startNewVisit } from "@/lib/page-owner"
 import { useLocationStore } from "@/stores/location-store"
 import { usePaymentStore } from "@/stores/payment-store"
 
@@ -38,9 +39,19 @@ export function useCurrentUser() {
   })
 }
 
+/** The next person on this device must not see the last person's data. */
+function forgetPersonalData(queryClient: QueryClient) {
+  queryClient.removeQueries({
+    predicate: (query) => query.queryKey[0] !== currentUserKey[0],
+  })
+}
+
 async function rememberUser(queryClient: QueryClient, user: CurrentUser) {
   // Stop an older "signed out" answer from arriving late and replacing the user.
   await queryClient.cancelQueries({ queryKey: currentUserKey })
+  // A session that ended by itself leaves data behind. Logout already cleared it.
+  forgetPersonalData(queryClient)
+  startNewVisit()
   queryClient.setQueryData(currentUserKey, user)
 }
 
@@ -84,12 +95,11 @@ export function useSignOut() {
     onSuccess: async () => {
       // Stop an older "signed in" answer from arriving late and restoring the user.
       await queryClient.cancelQueries()
+      // Before the user is gone, so that RequireSignIn knows this was a logout.
+      startNewVisit()
       queryClient.setQueryData(currentUserKey, null)
 
-      // The next person on this device must not see the last person's data.
-      queryClient.removeQueries({
-        predicate: (query) => query.queryKey[0] !== currentUserKey[0],
-      })
+      forgetPersonalData(queryClient)
       useLocationStore.setState({ area: null, coordinates: null })
       usePaymentStore.setState({ openedBookingId: null })
     },

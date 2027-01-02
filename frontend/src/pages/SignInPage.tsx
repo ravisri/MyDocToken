@@ -1,5 +1,5 @@
 import { Bell, ShieldCheck, Ticket, Users } from "lucide-react"
-import { Link, Navigate, useSearchParams } from "react-router-dom"
+import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom"
 
 import { useCurrentUser } from "@/api/auth"
 import { GoogleSignInButton } from "@/components/app/GoogleSignInButton"
@@ -10,14 +10,16 @@ import { SampleSignIn } from "@/components/app/SampleSignIn"
 import { ThemeButton } from "@/components/app/ThemeButton"
 import { TokenBird } from "@/components/app/TokenBird"
 import { IS_DEVELOPMENT } from "@/lib/env"
+import { readPageOwnerId } from "@/lib/page-owner"
 import { getSafeNextPath } from "@/lib/safe-next-path"
-import { findWorkplace } from "@/lib/staff-clinic"
+import { getStartPath } from "@/lib/staff-clinic"
 import { signInText, type SignInText } from "@/pages/sign-in-text"
 import { useLanguageStore } from "@/stores/language-store"
 
 /** S1. Opened as /sign-in?next=/where-to-go-after */
 export function SignInPage() {
   const [searchParams] = useSearchParams()
+  const location = useLocation()
   const { data: user } = useCurrentUser()
   const language = useLanguageStore((state) => state.language)
   const text = signInText[language]
@@ -25,9 +27,12 @@ export function SignInPage() {
   // Runs for people already signed in, and again right after a successful sign-in.
   if (user) {
     const nextPath = getSafeNextPath(searchParams.get("next"))
+    // When a session ended by itself, only the same person returns to their page.
+    const pageOwnerId = readPageOwnerId(location.state)
+    const isOthersPage = pageOwnerId !== undefined && pageOwnerId !== user.id
     // Staff who did not ask for a certain page start at work.
-    const workplace = findWorkplace(user)
-    const path = workplace && nextPath === "/" ? workplace.path : nextPath
+    const path =
+      isOthersPage || nextPath === "/" ? getStartPath(user) : nextPath
     return <Navigate to={path} replace />
   }
 
