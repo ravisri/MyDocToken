@@ -110,7 +110,7 @@ const sampleDraftProfile = {
 const sampleDrafts: (typeof clinicDrafts.$inferInsert)[] = [
   { ...sampleDraftProfile, userId: draftOwnerId(1), name: "Sunrise Eye Clinic", doctorName: "Padma Latha", area: "Benz Circle", city: "Vijayawada", latitude: 16.4975, longitude: 80.6559, registrationNumber: "SAMPLE-1001", specialization: "EYES", sentAt: daysAgo(2) },
   { ...sampleDraftProfile, userId: draftOwnerId(2), name: "Vasavi Dental Clinic", doctorName: "Harish Goud", area: "Karimnagar", city: "Karimnagar", latitude: 18.4386, longitude: 79.1288, registrationNumber: "SAMPLE-1002", medicalCouncil: "TELANGANA", specialization: "TEETH", sentAt: daysAgo(0) },
-  { ...sampleDraftProfile, userId: draftOwnerId(3), name: "City Care Clinic", doctorName: "Anil Varma", area: "Magunta Layout", city: "Nellore", latitude: 14.4426, longitude: 79.9865, registrationNumber: "SAMPLE-1003", specialization: "GENERAL", sentBackReason: "The certificate is not clear. Please send a new photo.", sentBackAt: daysAgo(3) },
+  { ...sampleDraftProfile, userId: draftOwnerId(3), name: "City Care Clinic", doctorName: "Anil Varma", area: "Magunta Layout", city: "Nellore", latitude: 14.4426, longitude: 79.9865, registrationNumber: "SAMPLE-1003", specialization: "GENERAL", sentBackReason: "CERTIFICATE_UNCLEAR", sentBackAt: daysAgo(3) },
 ]
 
 // The payments that wait on R3, in the order of their tokens. The second person sent it again.
@@ -132,7 +132,23 @@ async function seed() {
   const [realClinic] = await db
     .select({ id: clinics.id })
     .from(clinics)
-    .where(notInArray(clinics.id, sampleClinics.map((clinic) => clinic.id)))
+    .where(
+      and(
+        notInArray(clinics.id, sampleClinics.map((clinic) => clinic.id)),
+        // A clinic that our admin made from a sample draft is a sample too.
+        notExists(
+          db
+            .select({ id: clinicDrafts.clinicId })
+            .from(clinicDrafts)
+            .where(
+              and(
+                eq(clinicDrafts.clinicId, clinics.id),
+                inArray(clinicDrafts.userId, sampleDrafts.map(({ userId }) => userId))
+              )
+            )
+        )
+      )
+    )
     .limit(1)
   if (realClinic) {
     throw new Error("This database has real clinics, so no sample data was added")

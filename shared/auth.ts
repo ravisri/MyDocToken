@@ -33,5 +33,11 @@ export type CurrentUser = {
    * Where they work, sorted by name. Empty for most people. Use it only to decide what to show:
    * the server checks the role on every request.
    */
-  clinics: { id: string; name: string; role: ClinicRole }[]
+  clinics: {
+    id: string
+    name: string
+    role: ClinicRole
+    /** Their account is linked to a doctor here, so the doctor pages work. Also for an owner. */
+    isDoctor: boolean
+  }[]
 }

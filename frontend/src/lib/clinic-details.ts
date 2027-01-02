@@ -25,9 +25,9 @@ export function formatDoctors(
     : first.name
 }
 
-/** "Sent today, 7:02 pm", "Sent 29 Dec", "Since 12 Nov" or "Sent back 28 Dec". */
+/** "Sent today, 7:02 pm", "Sent 29 Dec", "Since 12 Nov", "Sent back 28 Dec" or "Blocked 2 Jan". */
 export function formatStatusDate(
-  { status, since }: AdminClinic,
+  { status, since }: Pick<AdminClinic, "status" | "since">,
   serverDate: string,
   text: AdminClinicsText,
   language: Language
@@ -44,5 +44,7 @@ export function formatStatusDate(
       return text.verifiedSince(date)
     case "DRAFT":
       return text.sentBackOn(date)
+    case "BLOCKED":
+      return text.blockedOn(date)
   }
 }

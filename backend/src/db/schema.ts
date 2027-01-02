@@ -87,9 +87,23 @@ export const clinics = pgTable("clinics", {
 // Keep the same as MedicalCouncil in shared/clinic-profile.ts.
 export const medicalCouncilEnum = pgEnum("medical_council", ["TELANGANA", "ANDHRA_PRADESH", "OTHER"])
 
+// Keep these two lists the same as in shared/clinic-review.ts.
+export const sentBackReasonEnum = pgEnum("sent_back_reason", [
+  "CERTIFICATE_UNCLEAR",
+  "REGISTRATION_WRONG",
+  "UPI_NAME_DIFFERENT",
+  "ADDRESS_INCOMPLETE",
+])
+export const blockReasonEnum = pgEnum("block_reason", [
+  "CERTIFICATE_FAKE",
+  "CLINIC_NOT_FOUND",
+  "NOT_A_DOCTOR",
+])
+
 /**
  * A clinic its owner has started to add (O1 and O2), one per person. Apart from clinics, so that
- * patients can never find one that our admin has not checked.
+ * patients can never find one that our admin has not checked. It stays after that (clinicId), as
+ * the record of what was checked. Later changes are only in clinics and doctors.
  */
 export const clinicDrafts = pgTable(
   "clinic_drafts",
@@ -131,9 +145,16 @@ export const clinicDrafts = pgTable(
     // When the owner sent it for checking. Any change empties it.
     sentAt: timestamp("sent_at", { withTimezone: true }),
     // What our admin asks the owner to correct (A3). Sending it again empties it.
-    sentBackReason: text("sent_back_reason"),
+    sentBackReason: sentBackReasonEnum("sent_back_reason"),
     // When our admin sent it back. Set and emptied together with the reason.
     sentBackAt: timestamp("sent_back_at", { withTimezone: true }),
+    // Why our admin does not accept it (A3). Set and emptied together.
+    blockedReason: blockReasonEnum("blocked_reason"),
+    blockedAt: timestamp("blocked_at", { withTimezone: true }),
+    // The clinic that was made from it, when our admin verified it.
+    clinicId: uuid("clinic_id")
+      .unique()
+      .references(() => clinics.id),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -146,6 +167,15 @@ export const clinicDrafts = pgTable(
     check(
       "clinic_drafts_sent_back_check",
       sql`${table.sentAt} is null or ${table.sentBackReason} is null`
+    ),
+    check(
+      "clinic_drafts_blocked_check",
+      sql`(${table.blockedReason} is null) = (${table.blockedAt} is null)`
+    ),
+    // Verified, blocked, or still with the owner or our admin: never two of them.
+    check(
+      "clinic_drafts_one_status_check",
+      sql`num_nonnulls(${table.clinicId}, ${table.blockedAt}, coalesce(${table.sentAt}, ${table.sentBackAt})) <= 1`
     ),
   ]
 )
@@ -163,7 +193,35 @@ export const clinicCertificates = pgTable("clinic_certificates", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 })
 
-/** Who works at which clinic. Until O7 exists, db/add-staff.ts adds them. */
+export const clinicDecisionEnum = pgEnum("clinic_decision", [
+  "VERIFIED",
+  "SENT_BACK",
+  "BLOCKED",
+  // A blocked clinic is checked once more.
+  "REOPENED",
+])
+
+/** What our admins decided about a draft, and who. "Undo" reads the last one. */
+export const clinicReviews = pgTable(
+  "clinic_reviews",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    draftUserId: uuid("draft_user_id")
+      .notNull()
+      .references(() => clinicDrafts.userId, { onDelete: "cascade" }),
+    decision: clinicDecisionEnum("decision").notNull(),
+    // When the version they saw was sent.
+    sentAt: timestamp("sent_at", { withTimezone: true }).notNull(),
+    sentBackReason: sentBackReasonEnum("sent_back_reason"),
+    blockedReason: blockReasonEnum("blocked_reason"),
+    adminId: uuid("admin_id").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    undoneAt: timestamp("undone_at", { withTimezone: true }),
+  },
+  (table) => [index("clinic_reviews_draft_created_idx").on(table.draftUserId, table.createdAt)]
+)
+
+/** Who works at which clinic. A3 adds the owner. Until O7 exists, db/add-staff.ts adds the others. */
 export const clinicMembers = pgTable(
   "clinic_members",
   {
@@ -187,18 +245,45 @@ export const doctors = pgTable(
     clinicId: uuid("clinic_id")
       .notNull()
       .references(() => clinics.id),
-    // The account the doctor signs in with. Empty until db/add-staff.ts links it.
+    // The account the doctor signs in with. A3 links an owner who is the doctor, and
+    // db/add-staff.ts anyone else.
     userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
     name: text("name").notNull(),
     specialization: specializationEnum("specialization").notNull(),
     // Whole rupees
     fee: integer("fee").notNull(),
+    // Checked by our admin. Empty for doctors that were added without O2.
+    registrationNumber: text("registration_number"),
+    medicalCouncil: medicalCouncilEnum("medical_council"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     index("doctors_clinic_id_idx").on(table.clinicId),
     // One doctor per account at each clinic.
     unique("doctors_user_clinic_key").on(table.userId, table.clinicId),
+  ]
+)
+
+/**
+ * A doctor's usual week. modules/schedules/make-sessions.ts makes the sessions of the coming days
+ * from it. Sample doctors have none: the seed makes their sessions.
+ */
+export const schedules = pgTable(
+  "schedules",
+  {
+    doctorId: uuid("doctor_id")
+      .notNull()
+      .references(() => doctors.id),
+    // 0 is Sunday.
+    weekday: integer("weekday").notNull(),
+    type: sessionTypeEnum("type").notNull(),
+    startTime: time("start_time").notNull(),
+    endTime: time("end_time").notNull(),
+    capacity: integer("capacity").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.doctorId, table.weekday, table.type] }),
+    check("schedules_weekday_check", sql`${table.weekday} between 0 and 6`),
   ]
 )
 

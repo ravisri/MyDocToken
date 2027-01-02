@@ -2,6 +2,7 @@ import {
   CLINIC_DRAFT_LIMITS,
   removeDoctorTitle,
   type ClinicDraft,
+  type ClinicDraftResponse,
 } from "@shared/clinic-draft"
 
 import type { StartClinicText } from "@/pages/start-clinic-text"
@@ -22,6 +23,11 @@ export function opensProfileForm(linkState: unknown): boolean {
     linkState !== null &&
     "opensForm" in linkState
   )
+}
+
+/** Verified or blocked: the owner can no longer change it on O1 and O2. */
+export function isDecided({ verified, blockedReason }: ClinicDraftResponse) {
+  return verified !== null || blockedReason !== null
 }
 
 type TextField = keyof typeof CLINIC_DRAFT_LIMITS

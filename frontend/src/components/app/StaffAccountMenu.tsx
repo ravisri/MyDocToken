@@ -1,7 +1,7 @@
 import { useId } from "react"
 import type { CurrentUser } from "@shared/auth"
 import { cn } from "cn"
-import { House } from "lucide-react"
+import { House, ListOrdered } from "lucide-react"
 import { Link } from "react-router-dom"
 
 import { appButtonSizes } from "@/components/app/AppButton"
@@ -10,12 +10,18 @@ import { LogoutButton } from "@/components/app/LogoutButton"
 import { staffNavText, type StaffRole } from "@/components/app/staff-nav-text"
 import { ThemeButton } from "@/components/app/ThemeButton"
 import { getInitial } from "@/lib/get-initial"
+import { DOCTOR_QUEUE_PATH, RECEPTION_PATH } from "@/lib/staff-clinic"
 import { useLanguageStore } from "@/stores/language-store"
 
-type StaffAccountProps = { user: CurrentUser; role: StaffRole }
+type StaffAccountProps = {
+  user: CurrentUser
+  role: StaffRole
+  /** The other queue, for an owner who is also the doctor. */
+  otherPage?: "queue" | "doctorQueue"
+}
 
 /** Phones and tablets: the person's initial, which opens their name and the buttons. */
-export function StaffAccountMenu({ user, role }: StaffAccountProps) {
+export function StaffAccountMenu({ user, role, otherPage }: StaffAccountProps) {
   const text = staffNavText[useLanguageStore((state) => state.language)]
   const menuId = useId()
 
@@ -36,7 +42,7 @@ export function StaffAccountMenu({ user, role }: StaffAccountProps) {
         // The right edge follows the centred column of StaffLayout (max-w-xl is 36rem).
         className="fixed inset-auto top-16 right-[max(1rem,calc(50%-18rem))] m-0 w-64 rounded-xl border bg-card p-3 text-card-foreground shadow-float"
       >
-        <StaffAccount user={user} role={role} />
+        <StaffAccount user={user} role={role} otherPage={otherPage} />
       </div>
     </>
   )
@@ -52,6 +58,7 @@ type StaffAccountPanelProps = StaffAccountProps & {
 export function StaffAccount({
   user,
   role,
+  otherPage,
   buttonClass = "border-transparent",
   nameClass,
 }: StaffAccountPanelProps) {
@@ -68,6 +75,19 @@ export function StaffAccount({
           <p className="type-caption">{text.roles[role]}</p>
         </div>
       </div>
+      {otherPage && (
+        <Link
+          to={otherPage === "queue" ? RECEPTION_PATH : DOCTOR_QUEUE_PATH}
+          className={cn(
+            appButtonSizes.default,
+            "flex items-center border px-3 hover:bg-accent",
+            buttonClass
+          )}
+        >
+          <ListOrdered className="size-5 shrink-0" aria-hidden />
+          {otherPage === "queue" ? text.pages.queue : text.myQueue}
+        </Link>
+      )}
       <Link
         to="/"
         className={cn(

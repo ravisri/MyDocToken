@@ -43,6 +43,8 @@ const en = {
   waiting: "Waiting:",
   account: "Your account",
   patientPages: "Patient pages",
+  /** The doctor's queue, for an owner who is also the doctor. */
+  myQueue: "My queue",
   roles: {
     RECEPTIONIST: "Reception",
     DOCTOR: "Doctor",
@@ -89,6 +91,7 @@ export const staffNavText: Record<Language, typeof en> = {
     waiting: "వేచి ఉన్నవి:",
     account: "మీ ఖాతా",
     patientPages: "పేషెంట్ పేజీలు",
+    myQueue: "నా క్యూ",
     roles: {
       RECEPTIONIST: "రిసెప్షన్",
       DOCTOR: "డాక్టర్",

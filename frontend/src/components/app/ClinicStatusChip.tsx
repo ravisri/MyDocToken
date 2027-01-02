@@ -1,6 +1,12 @@
 import type { AdminClinicStatus } from "@shared/admin-clinics"
 import { cn } from "cn"
-import { BadgeCheck, Clock, PencilLine, type LucideIcon } from "lucide-react"
+import {
+  BadgeCheck,
+  Ban,
+  Clock,
+  PencilLine,
+  type LucideIcon,
+} from "lucide-react"
 
 import { clinicStatusText } from "@/pages/clinic-status-text"
 import { useLanguageStore } from "@/stores/language-store"
@@ -15,6 +21,10 @@ const looks: Record<AdminClinicStatus, { icon: LucideIcon; color: string }> = {
     color: "bg-success-soft text-success-soft-foreground",
   },
   DRAFT: { icon: PencilLine, color: "bg-muted text-foreground" },
+  BLOCKED: {
+    icon: Ban,
+    color: "bg-destructive-soft text-destructive-soft-foreground",
+  },
 }
 
 type ClinicStatusChipProps = {

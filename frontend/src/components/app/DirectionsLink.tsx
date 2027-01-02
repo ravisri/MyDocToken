@@ -1,5 +1,5 @@
 import { cn } from "cn"
-import { Navigation } from "lucide-react"
+import { Navigation, type LucideIcon } from "lucide-react"
 
 import { appButtonSizes } from "@/components/app/AppButton"
 import { directionsLinkText } from "@/components/app/directions-link-text"
@@ -12,6 +12,7 @@ type DirectionsLinkProps = {
   variant: "default" | "secondary" | "outline"
   /** Shorter words, where the button is narrow. */
   label?: string
+  icon?: LucideIcon
   className?: string
 }
 
@@ -20,6 +21,7 @@ export function DirectionsLink({
   clinic,
   variant,
   label,
+  icon: Icon = Navigation,
   className,
 }: DirectionsLinkProps) {
   const text = directionsLinkText[useLanguageStore((state) => state.language)]
@@ -40,7 +42,7 @@ export function DirectionsLink({
         className
       )}
     >
-      <Navigation className="size-5" aria-hidden />
+      <Icon className="size-5" aria-hidden />
       {label ?? text.directions}
       <span className="sr-only">({text.newTab})</span>
     </a>

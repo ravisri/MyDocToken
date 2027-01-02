@@ -2,9 +2,9 @@ import type { Specialization } from "./doctors.js"
 
 /**
  * Where a clinic stands for our admin. DRAFT is one that was sent back: a clinic its owner never
- * sent is private to them, and is not in the list. "Blocked" comes with A3.
+ * sent is private to them, and is not in the list. BLOCKED is one that patients never saw.
  */
-export type AdminClinicStatus = "TO_CHECK" | "VERIFIED" | "DRAFT"
+export type AdminClinicStatus = "TO_CHECK" | "VERIFIED" | "DRAFT" | "BLOCKED"
 
 export type AdminClinic = {
   /** Of the clinic, or of the owner's account while it is a draft. */
@@ -19,11 +19,11 @@ export type AdminClinic = {
     specialization: Specialization | null
   }[]
   status: AdminClinicStatus
-  /** When it was sent, verified or sent back. null if the day it was sent back is not known. */
+  /** When it was sent, verified, sent back or blocked. null if the day it was sent back is not known. */
   since: string | null
 }
 
-/** GET /admin/clinics. To check first, the oldest at the top. Then drafts, then verified clinics. */
+/** GET /admin/clinics. To check first, the oldest at the top. Then blocked, drafts, verified. */
 export type AdminClinicListResponse = {
   clinics: AdminClinic[]
   /** Today in India, like "2026-12-31". */

@@ -29,6 +29,8 @@ Locally, settings live in `.env` files (copy `.env.example`). On a host, add the
 | `VITE_API_BASE_URL` | `/api/v1` | API address. Fixed at build time, so rebuild after changing it |
 | `VITE_GOOGLE_CLIENT_ID` | | Needed for sign-in. Same value as `GOOGLE_CLIENT_ID`. Fixed at build time |
 | `VITE_DIRECTIONS_URL` | | Map address for "Get directions", with `{lat}` and `{lng}` in it. Empty hides the button. See `.env.example`. Fixed at build time |
+| `VITE_COUNCIL_URL_TELANGANA` | | Page where the Telangana medical council lists its doctors. Our admins open it to check a registration number. Empty hides the button. Fixed at build time |
+| `VITE_COUNCIL_URL_ANDHRA_PRADESH` | | The same for Andhra Pradesh |
 | `API_PROXY_TARGET` | `http://localhost:4000` | Backend used by `npm run dev` |
 
 ## Google sign-in
@@ -65,7 +67,8 @@ With a wrong ID it lists all clinics. A DOCTOR also needs the doctor ID, because
 
 ## Super admins
 
-Super admins check the clinics that owners send. The person must have signed in once.
+Super admins check the clinics that owners send, and verify, send back or block them. A verified clinic gets its booking days from the timings its owner filled in. The server adds them when it starts and every hour, so no scheduled job is needed.
+ The person must have signed in once.
 
 `cd backend && npm run admin:add -- <email>`
 

@@ -20,6 +20,8 @@ type ClinicSetupHeaderProps = {
   subtitle?: string
   backTo: string
   backLabel: string
+  /** false for bad news. */
+  hasBird?: boolean
   /** Also shows the back link on desktop, with these words. */
   desktopBackLabel?: string
 }
@@ -35,6 +37,7 @@ export function ClinicSetupHeader({
   subtitle,
   backTo,
   backLabel,
+  hasBird = true,
   desktopBackLabel,
 }: ClinicSetupHeaderProps) {
   const text = startClinicText[useLanguageStore((state) => state.language)]
@@ -87,13 +90,15 @@ export function ClinicSetupHeader({
             <h1 className="mt-2 type-title">{title}</h1>
             {subtitle && <p className="type-body">{subtitle}</p>}
           </div>
-          <TokenBird
-            className={cn(
-              "-mr-2 -mb-px shrink-0 md:mr-12",
-              hasStatus ? "w-28" : "w-30",
-              desktopBackLabel ? "md:w-40" : "md:w-45"
-            )}
-          />
+          {hasBird && (
+            <TokenBird
+              className={cn(
+                "-mr-2 -mb-px shrink-0 md:mr-12",
+                hasStatus ? "w-28" : "w-30",
+                desktopBackLabel ? "md:w-40" : "md:w-45"
+              )}
+            />
+          )}
         </div>
       </div>
     </div>

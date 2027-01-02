@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm"
+import { and, asc, eq, sql } from "drizzle-orm"
 import type { Request } from "express"
 import type { ClinicRole, CurrentUser } from "../../../../shared/auth.js"
 import { db } from "../../db/client.js"
@@ -29,9 +29,12 @@ export async function requireClinicRole(
 /** Someone who works as a doctor: their account, and the doctor it is linked to. */
 export type SignedInDoctor = { userId: string; doctorId: string }
 
-/** The signed-in doctor. Doctors work only with their own sessions, not with the whole clinic. */
+/**
+ * The signed-in doctor. Doctors work only with their own sessions, not with the whole clinic. An
+ * owner can also be the doctor. The link to the doctor decides, so other owners see nothing here.
+ */
 export async function requireDoctor(req: Request, clinicId: string): Promise<SignedInDoctor> {
-  const user = await requireClinicRole(req, clinicId, ["DOCTOR"])
+  const user = await requireClinicRole(req, clinicId, ["DOCTOR", "OWNER"])
   const [doctor] = await db
     .select({ id: doctors.id })
     .from(doctors)
@@ -45,9 +48,19 @@ export async function requireDoctor(req: Request, clinicId: string): Promise<Sig
 /** The clinics where someone works. */
 export function findClinicsOf(userId: string): Promise<CurrentUser["clinics"]> {
   return db
-    .select({ id: clinics.id, name: clinics.name, role: clinicMembers.role })
+    .select({
+      id: clinics.id,
+      name: clinics.name,
+      role: clinicMembers.role,
+      isDoctor: sql<boolean>`${doctors.id} is not null`,
+    })
     .from(clinicMembers)
     .innerJoin(clinics, eq(clinics.id, clinicMembers.clinicId))
+    // At most one: an account has one doctor at each clinic.
+    .leftJoin(
+      doctors,
+      and(eq(doctors.clinicId, clinicMembers.clinicId), eq(doctors.userId, clinicMembers.userId))
+    )
     .where(eq(clinicMembers.userId, userId))
     .orderBy(asc(clinics.name), asc(clinics.id))
 }

@@ -134,6 +134,13 @@
       "when": 1798909611703,
       "tag": "0018_admin_clinics",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798911532084,
+      "tag": "0019_clinic_reviews",
+      "breakpoints": true
     }
   ]
 }

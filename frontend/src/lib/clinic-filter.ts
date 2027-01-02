@@ -6,13 +6,20 @@ import { getIndiaDate } from "@/lib/format-session"
 const DAY_MS = 24 * 60 * 60 * 1000
 
 /** The pills of A2, as they are in the URL. "all" is left out there. */
-export const clinicFilters = ["all", "check", "verified", "draft"] as const
+export const clinicFilters = [
+  "all",
+  "check",
+  "verified",
+  "draft",
+  "blocked",
+] as const
 export type ClinicFilterName = (typeof clinicFilters)[number]
 
 const statusOf: Record<Exclude<ClinicFilterName, "all">, AdminClinicStatus> = {
   check: "TO_CHECK",
   verified: "VERIFIED",
   draft: "DRAFT",
+  blocked: "BLOCKED",
 }
 
 /** Reads the filter from the URL. Anything unknown shows all clinics. */

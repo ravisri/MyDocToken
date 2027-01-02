@@ -7,7 +7,7 @@ import {
 import { RequireAdmin } from "@/components/app/RequireAdmin"
 import { RequireSignIn } from "@/components/app/RequireSignIn"
 import { RequireStaff } from "@/components/app/RequireStaff"
-import { ADMIN_CLINICS_PATH } from "@/lib/admin"
+import { ADMIN_CLINICS_PATH, toAdminClinicPage } from "@/lib/admin"
 import {
   CLINIC_SETUP_PATH,
   CLINIC_STATUS_PATH,
@@ -15,10 +15,10 @@ import {
 } from "@/lib/clinic-setup"
 import {
   DOCTOR_QUEUE_PATH,
-  doctorRoles,
+  isDoctorAt,
+  isReceptionAt,
   PAYMENT_CHECKS_PATH,
   RECEPTION_PATH,
-  receptionRoles,
   toBookingPage,
   toVisitPage,
   WALK_IN_PATH,
@@ -26,6 +26,7 @@ import {
 import { AdminClinicsPage } from "@/pages/AdminClinicsPage"
 import { BookingDetailsPage } from "@/pages/BookingDetailsPage"
 import { BookingPage } from "@/pages/BookingPage"
+import { ClinicReviewPage } from "@/pages/ClinicReviewPage"
 import { ClinicStatusPage } from "@/pages/ClinicStatusPage"
 import { CompleteProfilePage } from "@/pages/CompleteProfilePage"
 import { DoctorProfilePage } from "@/pages/DoctorProfilePage"
@@ -87,7 +88,7 @@ export const router = createBrowserRouter([
 
           // Clinic staff only.
           {
-            element: <RequireStaff roles={receptionRoles} />,
+            element: <RequireStaff canOpen={isReceptionAt} />,
             children: [
               { path: RECEPTION_PATH, element: <TodayQueuePage /> },
               { path: PAYMENT_CHECKS_PATH, element: <PaymentChecksPage /> },
@@ -99,7 +100,7 @@ export const router = createBrowserRouter([
             ],
           },
           {
-            element: <RequireStaff roles={doctorRoles} />,
+            element: <RequireStaff canOpen={isDoctorAt} />,
             children: [
               { path: DOCTOR_QUEUE_PATH, element: <DoctorQueuePage /> },
               { path: toVisitPage(":bookingId"), element: <VisitRecordPage /> },
@@ -111,6 +112,10 @@ export const router = createBrowserRouter([
             element: <RequireAdmin />,
             children: [
               { path: ADMIN_CLINICS_PATH, element: <AdminClinicsPage /> },
+              {
+                path: toAdminClinicPage(":clinicId"),
+                element: <ClinicReviewPage />,
+              },
             ],
           },
         ],

@@ -45,6 +45,7 @@ import {
 } from "@/lib/clinic-profile"
 import {
   CLINIC_STATUS_PATH,
+  isDecided,
   opensProfileForm,
   START_CLINIC_PATH,
 } from "@/lib/clinic-setup"
@@ -94,6 +95,7 @@ export function CompleteProfilePage() {
   }
   // The name and place come first.
   if (!query.data.draft) return <Navigate to={START_CLINIC_PATH} replace />
+  if (isDecided(query.data)) return <Navigate to={CLINIC_STATUS_PATH} replace />
   return (
     <ProfileEditor saved={query.data} draft={query.data.draft} text={text} />
   )

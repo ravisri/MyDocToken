@@ -11,7 +11,7 @@ import {
   StaffAccountMenu,
 } from "@/components/app/StaffAccountMenu"
 import { StaffBottomNav } from "@/components/app/StaffBottomNav"
-import type { StaffClinic } from "@/lib/staff-clinic"
+import { isDoctorAt, isReceptionAt, type StaffClinic } from "@/lib/staff-clinic"
 import { useLanguageStore } from "@/stores/language-store"
 
 type StaffLayoutProps = {
@@ -26,7 +26,11 @@ type StaffLayoutProps = {
    * as a link above the title.
    */
   back?: { to: string; label: string; desktopLabel?: string }
+  /** Phones and tablets: above the title, in place of the clinic name. */
+  heading?: string
   title: string
+  /** Where the thing on this page stands. Beside the title, or the subtitle on phones. */
+  status?: ReactNode
   subtitle?: ReactNode
   /** Main button of the page, beside the title. Desktop only: phones have actionBar. */
   titleAction?: ReactNode
@@ -48,7 +52,9 @@ export function StaffLayout({
   page,
   counts,
   back,
+  heading,
   title,
+  status,
   subtitle,
   titleAction,
   actionBar,
@@ -89,10 +95,14 @@ export function StaffLayout({
                 </Link>
               )}
               <p className="min-w-0 grow type-caption wrap-break-word">
-                {clinic?.name ?? `MyDocToken, ${text.roles.ADMIN}`}
+                {heading ?? clinic?.name ?? `MyDocToken, ${text.roles.ADMIN}`}
               </p>
               {user && (
-                <StaffAccountMenu user={user} role={clinic?.role ?? "ADMIN"} />
+                <StaffAccountMenu
+                  user={user}
+                  role={clinic?.role ?? "ADMIN"}
+                  otherPage={getOtherPage(clinic, page)}
+                />
               )}
             </div>
             <div className="min-w-0">
@@ -105,11 +115,34 @@ export function StaffLayout({
                   {back.desktopLabel}
                 </Link>
               )}
-              <h1 className={cn("type-title", isVisit && "mt-1 lg:mt-0")}>
-                {title}
-              </h1>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                <h1
+                  className={cn(
+                    "min-w-0 type-title wrap-anywhere",
+                    (isVisit || heading) && "mt-1 lg:mt-0"
+                  )}
+                >
+                  {title}
+                </h1>
+                {status && <div className="hidden lg:flex">{status}</div>}
+              </div>
               {subtitle !== undefined && (
-                <p className="type-body lg:text-muted-foreground">{subtitle}</p>
+                <div
+                  className={cn(
+                    status &&
+                      "mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 lg:mt-0"
+                  )}
+                >
+                  {status && <div className="flex lg:hidden">{status}</div>}
+                  <p
+                    className={cn(
+                      "lg:text-muted-foreground",
+                      status ? "type-caption lg:type-body" : "type-body"
+                    )}
+                  >
+                    {subtitle}
+                  </p>
+                </div>
               )}
             </div>
             {titleAction && (
@@ -140,6 +173,12 @@ export function StaffLayout({
       </div>
     </div>
   )
+}
+
+/** For an owner who is the doctor: from the reception pages to the doctor's, and back. */
+function getOtherPage(clinic: StaffClinic | undefined, page: StaffPage) {
+  if (!clinic || !isReceptionAt(clinic) || !isDoctorAt(clinic)) return undefined
+  return getStaffNav(page).label === "doctorMenu" ? "queue" : "doctorQueue"
 }
 
 type SideMenuProps = Pick<StaffLayoutProps, "clinic" | "page" | "counts">
@@ -200,6 +239,7 @@ function SideMenu({ clinic, page, counts }: SideMenuProps) {
           <StaffAccount
             user={user}
             role={clinic?.role ?? "ADMIN"}
+            otherPage={getOtherPage(clinic, page)}
             buttonClass={darkButtonClass}
             nameClass="text-sidebar-accent-foreground"
           />

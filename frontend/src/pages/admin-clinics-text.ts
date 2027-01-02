@@ -32,6 +32,7 @@ const en = {
     check: "To check",
     verified: "Verified",
     draft: "Draft",
+    blocked: "Blocked",
   } as Record<ClinicFilterName, string>,
   found: (count: number) => (count === 1 ? "1 clinic" : `${count} clinics`),
   foundWaitingFirst: (count: number) =>
@@ -51,6 +52,7 @@ const en = {
     TO_CHECK: "To check",
     VERIFIED: "Verified",
     DRAFT: "Draft",
+    BLOCKED: "Blocked",
   } as Record<AdminClinicStatus, string>,
   andMore: (name: string, others: number) => `${name} and ${others} more`,
   sentToday: (time: string) => `Sent today, ${time}`,
@@ -60,6 +62,7 @@ const en = {
   verifiedSince: (date: string) => `Since ${date}`,
   sentBack: "Sent back",
   sentBackOn: (date: string) => `Sent back ${date}`,
+  blockedOn: (date: string) => `Blocked ${date}`,
   review: "Review",
   open: "Open",
 }
@@ -95,6 +98,7 @@ const te: AdminClinicsText = {
     check: "తనిఖీ చేయాలి",
     verified: "ధృవీకరించినవి",
     draft: "డ్రాఫ్ట్",
+    blocked: "బ్లాక్ చేసినవి",
   },
   found: (count) => (count === 1 ? "1 క్లినిక్" : `${count} క్లినిక్‌లు`),
   foundWaitingFirst: (count) =>
@@ -114,6 +118,7 @@ const te: AdminClinicsText = {
     TO_CHECK: "తనిఖీ చేయాలి",
     VERIFIED: "ధృవీకరించారు",
     DRAFT: "డ్రాఫ్ట్",
+    BLOCKED: "బ్లాక్ చేశారు",
   },
   andMore: (name, others) => `${name}, మరో ${others}`,
   sentToday: (time) => `ఈ రోజు పంపారు, ${time}`,
@@ -122,6 +127,7 @@ const te: AdminClinicsText = {
   verifiedSince: (date) => `${date} నుంచి`,
   sentBack: "తిరిగి పంపాం",
   sentBackOn: (date) => `${date}న తిరిగి పంపాం`,
+  blockedOn: (date) => `${date}న బ్లాక్ చేశాం`,
   // Short, so that the button fits in the table.
   review: "తనిఖీ",
   open: "తెరవండి",

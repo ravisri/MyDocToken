@@ -11,7 +11,7 @@ import {
   ShieldCheck,
   Smartphone,
 } from "lucide-react"
-import { Link } from "react-router-dom"
+import { Link, Navigate } from "react-router-dom"
 
 import { useCurrentUser } from "@/api/auth"
 import { useClinicDraft, useSaveClinicDraft } from "@/api/clinic-draft"
@@ -25,7 +25,13 @@ import { StartClinicForm } from "@/components/app/StartClinicForm"
 import { StepList } from "@/components/app/StepList"
 import { buttonVariants } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { CLINIC_SETUP_PATH, getNewDraft, isSameDraft } from "@/lib/clinic-setup"
+import {
+  CLINIC_SETUP_PATH,
+  CLINIC_STATUS_PATH,
+  getNewDraft,
+  isDecided,
+  isSameDraft,
+} from "@/lib/clinic-setup"
 import { isFailed } from "@/lib/is-failed"
 import { useUnsavedWarning } from "@/lib/use-unsaved-warning"
 import {
@@ -61,6 +67,7 @@ export function StartClinicPage() {
       </PageFrame>
     )
   }
+  if (isDecided(query.data)) return <Navigate to={CLINIC_STATUS_PATH} replace />
   return (
     <DraftEditor
       savedDraft={query.data.draft}

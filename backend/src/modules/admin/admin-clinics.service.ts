@@ -1,8 +1,9 @@
-import { asc, isNotNull, or } from "drizzle-orm"
+import { and, asc, isNotNull, isNull, or } from "drizzle-orm"
 import type { AdminClinic, AdminClinicListResponse } from "../../../../shared/admin-clinics.js"
 import { db } from "../../db/client.js"
 import { clinicDrafts, clinics, doctors } from "../../db/schema.js"
 import { getIndiaNow } from "../../lib/india-time.js"
+import { getDraftStatus, withTitle } from "./clinic-review.service.js"
 
 type ClinicDoctor = AdminClinic["doctors"][number]
 
@@ -12,6 +13,7 @@ export async function listClinicsForAdmin(): Promise<AdminClinicListResponse> {
   return {
     clinics: [
       ...drafts.filter(({ status }) => status === "TO_CHECK"),
+      ...drafts.filter(({ status }) => status === "BLOCKED"),
       ...drafts.filter(({ status }) => status === "DRAFT"),
       ...verified,
     ],
@@ -19,7 +21,7 @@ export async function listClinicsForAdmin(): Promise<AdminClinicListResponse> {
   }
 }
 
-/** Sent, or sent back by us. Never one that its owner has not sent. */
+/** Sent, sent back or blocked. Never one that its owner has not sent. */
 async function findDrafts(): Promise<AdminClinic[]> {
   const rows = await db
     .select({
@@ -31,17 +33,35 @@ async function findDrafts(): Promise<AdminClinic[]> {
       specialization: clinicDrafts.specialization,
       sentAt: clinicDrafts.sentAt,
       sentBackAt: clinicDrafts.sentBackAt,
+      sentBackReason: clinicDrafts.sentBackReason,
+      blockedAt: clinicDrafts.blockedAt,
+      clinicId: clinicDrafts.clinicId,
     })
     .from(clinicDrafts)
-    .where(or(isNotNull(clinicDrafts.sentAt), isNotNull(clinicDrafts.sentBackReason)))
-    .orderBy(asc(clinicDrafts.sentAt), asc(clinicDrafts.sentBackAt), asc(clinicDrafts.userId))
-  return rows.map(({ doctorName, specialization, sentAt, sentBackAt, ...clinic }) => ({
-    ...clinic,
-    // Drafts keep the name without its title, clinics with it.
-    doctors: [{ name: `Dr. ${doctorName}`, specialization }],
-    status: sentAt ? "TO_CHECK" : "DRAFT",
-    since: (sentAt ?? sentBackAt)?.toISOString() ?? null,
-  }))
+    .where(
+      and(
+        // A verified one is in clinics.
+        isNull(clinicDrafts.clinicId),
+        or(
+          isNotNull(clinicDrafts.sentAt),
+          isNotNull(clinicDrafts.sentBackReason),
+          isNotNull(clinicDrafts.blockedAt)
+        )
+      )
+    )
+    .orderBy(
+      asc(clinicDrafts.sentAt),
+      asc(clinicDrafts.blockedAt),
+      asc(clinicDrafts.sentBackAt),
+      asc(clinicDrafts.userId)
+    )
+  return rows.flatMap(({ id, name, area, city, doctorName, specialization, ...draft }) => {
+    const status = getDraftStatus(draft)
+    if (!status) return []
+    const since = draft.sentAt ?? draft.blockedAt ?? draft.sentBackAt
+    const doctor = { name: withTitle(doctorName), specialization }
+    return [{ id, name, area, city, doctors: [doctor], status, since: since?.toISOString() ?? null }]
+  })
 }
 
 async function findVerifiedClinics(): Promise<AdminClinic[]> {

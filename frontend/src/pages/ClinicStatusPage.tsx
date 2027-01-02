@@ -5,6 +5,7 @@ import { Link, Navigate } from "react-router-dom"
 
 import { useClinicDraft } from "@/api/clinic-draft"
 import { AppButton, appButtonSizes } from "@/components/app/AppButton"
+import { ClinicLive } from "@/components/app/ClinicLive"
 import { ClinicSetupHeader } from "@/components/app/ClinicSetupHeader"
 import { ClinicStatusChip } from "@/components/app/ClinicStatusChip"
 import { ClinicSummary } from "@/components/app/ClinicSummary"
@@ -58,7 +59,66 @@ export function ClinicStatusPage() {
   }
 
   const { draft, profile, sentAt, sentBackReason, serverDate } = query.data
+  const { blockedReason, verified } = query.data
   if (!draft) return <Navigate to={START_CLINIC_PATH} replace />
+
+  if (verified) {
+    return (
+      <PageFrame
+        header={
+          <ClinicSetupHeader
+            status={<ClinicStatusChip status="VERIFIED" />}
+            title={text.live}
+            subtitle={text.liveDetail}
+            backTo="/"
+            backLabel={text.backHome}
+          />
+        }
+        aside={
+          <ClinicSummary
+            draft={draft}
+            profile={profile}
+            status="VERIFIED"
+            text={text}
+          />
+        }
+      >
+        <ClinicLive verified={verified} text={text} />
+      </PageFrame>
+    )
+  }
+
+  if (blockedReason !== null) {
+    return (
+      <PageFrame
+        header={
+          <ClinicSetupHeader
+            status={<ClinicStatusChip status="BLOCKED" />}
+            title={text.blocked}
+            subtitle={text.blockedDetail}
+            backTo="/"
+            backLabel={text.backHome}
+            hasBird={false}
+          />
+        }
+        aside={
+          <ClinicSummary
+            draft={draft}
+            profile={profile}
+            status="BLOCKED"
+            text={text}
+          />
+        }
+      >
+        <StatusCard title={text.whyBlocked}>
+          <p className="rounded-lg bg-destructive-soft px-4 py-3 type-body text-destructive-soft-foreground">
+            {text.blockReasons[blockedReason]}
+          </p>
+          <p className="type-body">{text.canOpenAgain}</p>
+        </StatusCard>
+      </PageFrame>
+    )
+  }
 
   if (sentAt !== null) {
     return (
@@ -74,7 +134,12 @@ export function ClinicStatusPage() {
           />
         }
         aside={
-          <ClinicSummary draft={draft} profile={profile} isSent text={text}>
+          <ClinicSummary
+            draft={draft}
+            profile={profile}
+            status="TO_CHECK"
+            text={text}
+          >
             <div>
               <Link
                 to={CLINIC_SETUP_PATH}
@@ -142,14 +207,14 @@ export function ClinicStatusPage() {
         <ClinicSummary
           draft={draft}
           profile={profile}
-          isSent={false}
+          status="DRAFT"
           text={text}
         />
       }
     >
       <StatusCard title={text.message}>
-        <p className="rounded-lg bg-warning-soft px-4 py-3 type-body wrap-anywhere whitespace-pre-line text-warning-soft-foreground">
-          {sentBackReason}
+        <p className="rounded-lg bg-warning-soft px-4 py-3 type-body text-warning-soft-foreground">
+          {text.sentBackReasons[sentBackReason]}
         </p>
         <Link
           to={CLINIC_SETUP_PATH}

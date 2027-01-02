@@ -1,4 +1,4 @@
-import type { ClinicRole, CurrentUser } from "@shared/auth"
+import type { CurrentUser } from "@shared/auth"
 import { useOutletContext } from "react-router-dom"
 
 import { ADMIN_CLINICS_PATH } from "@/lib/admin"
@@ -28,16 +28,13 @@ export function toSessionPage(path: string, sessionId: string | undefined) {
 }
 
 /** Owners can do what the reception does. */
-export const receptionRoles: ClinicRole[] = ["RECEPTIONIST", "OWNER"]
-/** Owners who are also doctors come with S2: a person has one role at each clinic. */
-export const doctorRoles: ClinicRole[] = ["DOCTOR"]
+export function isReceptionAt({ role }: StaffClinic) {
+  return role === "RECEPTIONIST" || role === "OWNER"
+}
 
-/** The first clinic where the user has one of these roles. Choosing between several comes with S2. */
-export function findStaffClinic(
-  user: CurrentUser | null | undefined,
-  roles: ClinicRole[]
-): StaffClinic | undefined {
-  return user?.clinics.find(({ role }) => roles.includes(role))
+/** An owner can also be the doctor. Then their account is linked to one. */
+export function isDoctorAt({ role, isDoctor }: StaffClinic) {
+  return role === "DOCTOR" || (role === "OWNER" && isDoctor)
 }
 
 /**
@@ -48,7 +45,8 @@ export function findWorkplace(user: CurrentUser | null | undefined) {
   if (user?.isAdmin) {
     return { kind: "admin", path: ADMIN_CLINICS_PATH, clinic: null } as const
   }
-  const reception = findStaffClinic(user, receptionRoles)
+  // The first one. Choosing between several comes with S2.
+  const reception = user?.clinics.find(isReceptionAt)
   if (reception) {
     return {
       kind: "reception",
@@ -56,7 +54,7 @@ export function findWorkplace(user: CurrentUser | null | undefined) {
       clinic: reception,
     } as const
   }
-  const practice = findStaffClinic(user, doctorRoles)
+  const practice = user?.clinics.find(isDoctorAt)
   if (practice) {
     return {
       kind: "doctor",

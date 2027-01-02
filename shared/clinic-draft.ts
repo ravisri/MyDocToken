@@ -1,4 +1,5 @@
 import type { ClinicProfile } from "./clinic-profile.js"
+import type { BlockReason, SentBackReason } from "./clinic-review.js"
 
 /** Longest text in each box of O1. */
 export const CLINIC_DRAFT_LIMITS = {
@@ -47,7 +48,11 @@ export type ClinicDraftResponse = {
   /** When it was sent for checking. Any change after that makes it null again. */
   sentAt: string | null
   /** What our admin asks the owner to correct. Stays until the clinic is sent again. */
-  sentBackReason: string | null
+  sentBackReason: SentBackReason | null
+  /** Set when our admin blocked it. Then, and once it is verified, nothing here can change. */
+  blockedReason: BlockReason | null
+  /** The clinic that was made from it, with its doctor. null until our admin has verified it. */
+  verified: { clinicId: string; doctorId: string } | null
   /** Today in India, like "2026-12-31". */
   serverDate: string
   /** Patients can pay this clinic by UPI. Otherwise O2 does not offer it. */

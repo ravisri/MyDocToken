@@ -16,6 +16,7 @@ export type ApiErrorCode =
   | "DOCTOR_NOT_LINKED"
   | "ALREADY_IN_QUEUE"
   | "BOOKING_CHANGED"
+  | "CLINIC_CHANGED"
   | "SERVICE_UNAVAILABLE"
   | "INTERNAL"
 

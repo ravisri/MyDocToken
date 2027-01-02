@@ -14,3 +14,9 @@ export const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID ?? ""
  * Empty hides the "Get directions" button.
  */
 export const DIRECTIONS_URL = import.meta.env.VITE_DIRECTIONS_URL ?? ""
+
+/** Where our admin looks up a doctor's registration. Empty hides "Open council list". */
+export const COUNCIL_URL_TELANGANA =
+  import.meta.env.VITE_COUNCIL_URL_TELANGANA ?? ""
+export const COUNCIL_URL_ANDHRA_PRADESH =
+  import.meta.env.VITE_COUNCIL_URL_ANDHRA_PRADESH ?? ""
