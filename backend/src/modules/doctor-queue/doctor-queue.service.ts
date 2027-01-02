@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto"
-import { and, desc, eq, isNotNull, min, ne, sql } from "drizzle-orm"
+import { and, desc, eq, isNotNull, min, sql } from "drizzle-orm"
 import type {
   Call,
   CallAction,
@@ -14,10 +14,10 @@ import { AppError } from "../../lib/app-error.js"
 import { getIndiaNow } from "../../lib/india-time.js"
 import { canStillUndo } from "../../lib/undo.js"
 import type { Transaction } from "../bookings/bookings.service.js"
+import type { SignedInDoctor } from "../clinics/clinic-members.js"
 import { CALLED_FIRST, getCallingOrder } from "../queue/queue-order.js"
 import { findQueue, findTodaysSessions, queueChanged } from "../queue/queue.service.js"
-
-type Doctor = { userId: string; doctorId: string }
+import { findPastVisits } from "../visits/past-visits.js"
 
 /** What a button does with the patient who is with the doctor. */
 const leaving = {
@@ -89,31 +89,14 @@ async function toCurrentPatient(clinicId: string, row: BookingRow): Promise<Curr
   }
 }
 
-/** The same phone and name is the same person, as in same-patient.ts. */
 async function findLastVisit(clinicId: string, row: BookingRow): Promise<string | null> {
-  if (row.patientName === null || row.patientPhone === null) return null
-  const [visit] = await db
-    .select({ date: sessions.date })
-    .from(bookings)
-    .innerJoin(sessions, eq(sessions.id, bookings.sessionId))
-    .innerJoin(doctors, eq(doctors.id, sessions.doctorId))
-    .where(
-      and(
-        eq(doctors.clinicId, clinicId),
-        eq(bookings.status, "COMPLETED"),
-        eq(bookings.patientPhone, row.patientPhone),
-        sql`lower(${bookings.patientName}) = lower(${row.patientName})`,
-        ne(bookings.id, row.id)
-      )
-    )
-    .orderBy(desc(sessions.date))
-    .limit(1)
+  const [visit] = await findPastVisits(clinicId, row, { limit: 1 })
   return visit?.date ?? null
 }
 
 /** All buttons of the doctor: the current patient leaves, and someone else may go in. */
 export async function changeCurrentPatient(
-  doctor: Doctor,
+  doctor: SignedInDoctor,
   sessionId: string,
   action: CallAction,
   { currentId, callId }: CallRequest
@@ -200,7 +183,11 @@ function getFirstPlace(waiting: BookingRow[]): number {
 }
 
 /** Takes back the last button, for everyone it changed. */
-export async function undoCall(doctor: Doctor, sessionId: string, callId: string): Promise<void> {
+export async function undoCall(
+  doctor: SignedInDoctor,
+  sessionId: string,
+  callId: string
+): Promise<void> {
   await db.transaction(async (tx) => {
     await lockOwnSession(tx, doctor, sessionId)
     const [last] = await tx
@@ -262,7 +249,7 @@ export async function undoCall(doctor: Doctor, sessionId: string, callId: string
 /** Like lockSessionOf(): changes of one session wait for each other. Returns the doctor's fee. */
 async function lockOwnSession(
   tx: Transaction,
-  { doctorId }: Doctor,
+  { doctorId }: SignedInDoctor,
   sessionId: string
 ): Promise<number> {
   const [row] = await tx

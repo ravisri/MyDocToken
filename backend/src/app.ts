@@ -13,6 +13,7 @@ import { healthRoutes } from "./modules/health/health.routes.js"
 import { paymentCheckRoutes } from "./modules/payments/payment-checks.routes.js"
 import { paymentRoutes } from "./modules/payments/payments.routes.js"
 import { queueRoutes } from "./modules/queue/queue.routes.js"
+import { visitRoutes } from "./modules/visits/visits.routes.js"
 import { walkInRoutes } from "./modules/walk-ins/walk-ins.routes.js"
 
 export const app = express()
@@ -42,6 +43,7 @@ app.use("/api/v1", paymentRoutes)
 app.use("/api/v1", paymentCheckRoutes)
 app.use("/api/v1", queueRoutes)
 app.use("/api/v1", doctorQueueRoutes)
+app.use("/api/v1", visitRoutes)
 app.use("/api/v1", walkInRoutes)
 app.use("/api/v1", clinicBookingRoutes)
 app.use("/api/v1", familyRoutes)

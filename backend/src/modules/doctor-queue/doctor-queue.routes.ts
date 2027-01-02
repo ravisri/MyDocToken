@@ -1,11 +1,7 @@
-import { and, eq } from "drizzle-orm"
-import { Router, type Request } from "express"
+import { Router } from "express"
 import { z } from "zod"
 import type { CallAction } from "../../../../shared/doctor-queue.js"
-import { db } from "../../db/client.js"
-import { doctors } from "../../db/schema.js"
-import { AppError } from "../../lib/app-error.js"
-import { requireClinicRole } from "../clinics/clinic-members.js"
+import { requireDoctor } from "../clinics/clinic-members.js"
 import { changeCurrentPatient, getDoctorQueue, undoCall } from "./doctor-queue.service.js"
 
 export const doctorQueueRoutes = Router()
@@ -51,15 +47,3 @@ doctorQueueRoutes.post(`${SESSION_PATH}/undo-call`, async (req, res) => {
   res.status(204).end()
 })
 
-/** The signed-in doctor. Doctors work only with their own sessions, not with the whole clinic. */
-async function requireDoctor(req: Request, clinicId: string) {
-  const user = await requireClinicRole(req, clinicId, ["DOCTOR"])
-  const [doctor] = await db
-    .select({ id: doctors.id })
-    .from(doctors)
-    .where(and(eq(doctors.userId, user.id), eq(doctors.clinicId, clinicId)))
-  if (!doctor) {
-    throw new AppError(409, "DOCTOR_NOT_LINKED", "This account is not linked to a doctor yet")
-  }
-  return { userId: user.id, doctorId: doctor.id }
-}

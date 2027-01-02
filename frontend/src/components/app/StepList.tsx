@@ -7,7 +7,9 @@ type StepListProps = {
   steps: {
     icon: LucideIcon
     title: string
-    detail: string
+    detail?: string
+    /** Longer text below, in normal size. Keeps its line breaks. */
+    body?: string
     /**
      * Only for steps that happen by themselves: "now" is running, "next" has not started.
      * "done" is green, for money that arrived.
@@ -26,7 +28,7 @@ const toneClass: Record<Tone, string> = {
 export function StepList({ steps }: StepListProps) {
   return (
     <ol>
-      {steps.map(({ icon: Icon, title, detail, tone }, index) => (
+      {steps.map(({ icon: Icon, title, detail, body, tone }, index) => (
         <li
           // The same thing can happen twice, so the title alone is not enough.
           key={`${index} ${title}`}
@@ -41,9 +43,16 @@ export function StepList({ steps }: StepListProps) {
           >
             <Icon className="size-5" aria-hidden />
           </span>
-          <div>
+          <div className="min-w-0">
             <p className="type-label">{title}</p>
-            <p className="type-caption text-muted-foreground">{detail}</p>
+            {detail !== undefined && (
+              <p className="type-caption text-muted-foreground">{detail}</p>
+            )}
+            {body !== undefined && (
+              <p className="mt-1 type-body wrap-anywhere whitespace-pre-line">
+                {body}
+              </p>
+            )}
           </div>
         </li>
       ))}

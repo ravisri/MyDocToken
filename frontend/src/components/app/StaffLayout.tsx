@@ -56,6 +56,8 @@ export function StaffLayout({
   const { data: user } = useCurrentUser()
   // In the design of D1, the coloured area on phones is 4px taller than on R1.
   const isDoctorQueue = page === "doctorQueue"
+  // D2's title has other distances than R4's.
+  const isVisit = isDoctorQueue && back !== undefined
 
   return (
     <div className="lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
@@ -93,7 +95,9 @@ export function StaffLayout({
                   {back.desktopLabel}
                 </Link>
               )}
-              <h1 className="type-title">{title}</h1>
+              <h1 className={cn("type-title", isVisit && "mt-1 lg:mt-0")}>
+                {title}
+              </h1>
               {subtitle !== undefined && (
                 <p className="type-body lg:text-muted-foreground">{subtitle}</p>
               )}
@@ -107,7 +111,8 @@ export function StaffLayout({
         <div
           className={cn(
             "relative mx-auto w-full max-w-xl grow px-4 pb-6 lg:static lg:mx-0 lg:mt-0 lg:max-w-none lg:px-8 lg:pt-6",
-            isDoctorQueue ? "-mt-15" : "-mt-14"
+            isDoctorQueue ? "-mt-15" : "-mt-14",
+            isVisit && "lg:pt-5"
           )}
         >
           {children}

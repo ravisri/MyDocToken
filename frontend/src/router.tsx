@@ -13,6 +13,7 @@ import {
   RECEPTION_PATH,
   receptionRoles,
   toBookingPage,
+  toVisitPage,
   WALK_IN_PATH,
 } from "@/lib/staff-clinic"
 import { BookingDetailsPage } from "@/pages/BookingDetailsPage"
@@ -30,6 +31,7 @@ import { PaymentStatusPage } from "@/pages/PaymentStatusPage"
 import { SignInPage } from "@/pages/SignInPage"
 import { TodayQueuePage } from "@/pages/TodayQueuePage"
 import { TokenPage } from "@/pages/TokenPage"
+import { VisitRecordPage } from "@/pages/VisitRecordPage"
 import { WalkInPage } from "@/pages/WalkInPage"
 
 export const router = createBrowserRouter([
@@ -82,6 +84,7 @@ export const router = createBrowserRouter([
             element: <RequireStaff roles={doctorRoles} />,
             children: [
               { path: DOCTOR_QUEUE_PATH, element: <DoctorQueuePage /> },
+              { path: toVisitPage(":bookingId"), element: <VisitRecordPage /> },
             ],
           },
         ],

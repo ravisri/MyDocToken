@@ -7,6 +7,7 @@ import {
   doublePrecision,
   index,
   integer,
+  numeric,
   pgEnum,
   pgTable,
   primaryKey,
@@ -334,6 +335,40 @@ export const bookingEvents = pgTable(
   ]
 )
 
+/**
+ * What the doctor wrote about a visit. Health details: only doctors of the clinic may see them.
+ * Apart from bookings, so that no list of the reception can send them by mistake.
+ */
+export const visits = pgTable(
+  "visits",
+  {
+    // One record for each booking.
+    bookingId: uuid("booking_id")
+      .primaryKey()
+      .references(() => bookings.id),
+    weightKg: numeric("weight_kg", { precision: 5, scale: 2, mode: "number" }),
+    // Blood pressure: both or none.
+    bpUpper: integer("bp_upper"),
+    bpLower: integer("bp_lower"),
+    notes: text("notes"),
+    // The latest save.
+    savedAt: timestamp("saved_at", { withTimezone: true }).notNull(),
+    savedBy: uuid("saved_by").references(() => users.id, { onDelete: "set null" }),
+  },
+  // Keep the numbers the same as VISIT_LIMITS in shared/visits.ts.
+  (table) => [
+    check("visits_weight_check", sql`${table.weightKg} between 1 and 250`),
+    check(
+      "visits_bp_check",
+      sql`(${table.bpUpper} is null and ${table.bpLower} is null) or (${table.bpUpper} is not null and ${table.bpLower} is not null and ${table.bpUpper} between 40 and 260 and ${table.bpLower} between 20 and 200 and ${table.bpUpper} > ${table.bpLower})`
+    ),
+    check(
+      "visits_not_empty_check",
+      sql`${table.weightKg} is not null or ${table.bpUpper} is not null or ${table.notes} is not null`
+    ),
+  ]
+)
+
 // Keep the same as the stores in modules/payments/screenshot-store.ts.
 export const screenshotStoreEnum = pgEnum("screenshot_store", ["DATABASE", "EXTERNAL"])
 
@@ -385,3 +420,4 @@ export type User = typeof users.$inferSelect
 export type Clinic = typeof clinics.$inferSelect
 export type Session = typeof sessions.$inferSelect
 export type BookingRow = typeof bookings.$inferSelect
+export type VisitRow = typeof visits.$inferSelect

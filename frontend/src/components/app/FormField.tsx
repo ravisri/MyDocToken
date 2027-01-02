@@ -14,6 +14,10 @@ type FormFieldProps = {
   hint?: string
   /** What is wrong with the value. */
   error?: string
+  /** For a problem that changes while typing: it is read out, and sits closer to the input. */
+  hasLiveError?: boolean
+  /** Small text below, such as the value of last time. */
+  note?: string
   className?: string
   /** Draws the input. Spread the given props on it, so screen readers connect it to the label. */
   children: (props: ControlProps) => ReactNode
@@ -24,15 +28,19 @@ export function FormField({
   label,
   hint,
   error,
+  hasLiveError = false,
+  note,
   className,
   children,
 }: FormFieldProps) {
   const id = useId()
   const hintId = `${id}-hint`
   const errorId = `${id}-error`
+  const noteId = `${id}-note`
   const describedBy = [
     hint !== undefined && hintId,
     error !== undefined && errorId,
+    note !== undefined && noteId,
   ].filter(Boolean)
 
   return (
@@ -52,9 +60,19 @@ export function FormField({
         "aria-invalid": error !== undefined,
         "aria-describedby": describedBy.join(" ") || undefined,
       })}
-      {error !== undefined && (
-        <p id={errorId}>
-          <FieldErrorText>{error}</FieldErrorText>
+      {/* The alert is always on the page, so screen readers notice new words in it. */}
+      <div role={hasLiveError ? "alert" : undefined}>
+        {error !== undefined && (
+          <p id={errorId}>
+            <FieldErrorText className={hasLiveError ? "mt-1" : undefined}>
+              {error}
+            </FieldErrorText>
+          </p>
+        )}
+      </div>
+      {note !== undefined && (
+        <p id={noteId} className="mt-1 type-caption text-muted-foreground">
+          {note}
         </p>
       )}
     </div>

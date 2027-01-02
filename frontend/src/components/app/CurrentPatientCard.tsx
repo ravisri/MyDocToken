@@ -8,12 +8,12 @@ import { DetailRows } from "@/components/app/DetailRows"
 import { CallChip } from "@/components/app/QueueChips"
 import { buttonVariants } from "@/components/ui/button"
 import { formatProblems } from "@/lib/format-problems"
-import { getDateParts } from "@/lib/format-session"
+import { formatVisitDate } from "@/lib/format-session"
 import { formatToken } from "@/lib/format-token"
 import { getQueueName, isUnknownEmergency } from "@/lib/get-queue-name"
 import { toVisitPage } from "@/lib/staff-clinic"
 import type { DoctorQueueText } from "@/pages/doctor-queue-text"
-import { useLanguageStore, type Language } from "@/stores/language-store"
+import { useLanguageStore } from "@/stores/language-store"
 
 type CurrentPatientCardProps = {
   patient: CurrentPatient
@@ -88,13 +88,4 @@ export function CurrentPatientCard({
       </div>
     </div>
   )
-}
-
-/** "14 Nov", or "14 Nov 2025" for an earlier year. */
-function formatVisitDate(date: string, serverNow: string, language: Language) {
-  const { day, month } = getDateParts(date, language)
-  const year = date.slice(0, 4)
-  return year === serverNow.slice(0, 4)
-    ? `${day} ${month}`
-    : `${day} ${month} ${year}`
 }

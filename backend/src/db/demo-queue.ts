@@ -21,13 +21,28 @@ import { formatRef } from "../modules/bookings/bookings.service.js"
 import { countSeats, estimateNextVisit } from "../modules/bookings/seats.js"
 import { closeDatabase, db } from "./client.js"
 import { ONLINE_PATIENT_ID, SAMPLE_DOCTOR_ID, SAMPLE_PHONE, sampleQueue } from "./sample-queue.js"
-import { bookingEvents, bookings, doctors, sessions, type BookingRow } from "./schema.js"
+import {
+  bookingEvents,
+  bookings,
+  doctors,
+  sessions,
+  visits,
+  type BookingRow,
+} from "./schema.js"
 
 /** The last ones of sampleQueue, who are not seen yet. */
 const ACTIVE = sampleQueue.filter(({ status }) => status !== "COMPLETED")
 const SEEN = sampleQueue.filter(({ status }) => status === "COMPLETED")
-/** Who came before, so that D1 shows a date as "Last visit". */
+/** Who came before, so that D1 shows a date as "Last visit", and D2 the records. */
 const RETURNING_PATIENT = "Sana Sheikh"
+const PAST_RECORDS = [
+  {
+    day: "11-14",
+    weightKg: 21,
+    notes: "Fever for 2 days. Rest and fluids. Come back if it does not stop.",
+  },
+  { day: "09-02", weightKg: 20, notes: "Cold. Rest and fluids." },
+]
 
 async function resetDemoQueue(isConfirmed: boolean): Promise<void> {
   if (!env.DEV_SIGN_IN_ENABLED) {
@@ -118,6 +133,11 @@ async function resetDemoQueue(isConfirmed: boolean): Promise<void> {
             inArray(bookingEvents.kind, ["QUEUE", "WAITED"])
           )
         )
+      const removed = await tx
+        .delete(visits)
+        .where(inArray(visits.bookingId, sampleIds))
+        .returning({ id: visits.bookingId })
+      if (removed.length > 0) console.log(`  ${removed.length} visit records of today: removed`)
     }
     for (const booking of emergencies) {
       await tx.update(bookings).set({ status: "CANCELLED" }).where(eq(bookings.id, booking.id))
@@ -158,18 +178,23 @@ async function resetDemoQueue(isConfirmed: boolean): Promise<void> {
 
     const untouched = others.length - emergencies.length - inside.length
     console.log(`  ${untouched} other confirmed bookings stay as they are`)
-    await addLastVisit(tx, today, fee)
+    for (const record of PAST_RECORDS) await addPastVisit(tx, today, fee, record)
 
     // A preview runs the same code, so it cannot differ from the real change.
     if (!isConfirmed) tx.rollback()
   })
 }
 
-/** One seen visit on the last 14 November. */
-async function addLastVisit(tx: Transaction, today: string, fee: number): Promise<void> {
+/** One seen visit with its record, the last time it was this day of the year. */
+async function addPastVisit(
+  tx: Transaction,
+  today: string,
+  fee: number,
+  { day, weightKg, notes }: (typeof PAST_RECORDS)[number]
+): Promise<void> {
   const patient = ACTIVE.find(({ patientName }) => patientName === RETURNING_PATIENT)
   const year = Number(today.slice(0, 4))
-  const date = `${year}-11-14` < today ? `${year}-11-14` : `${year - 1}-11-14`
+  const date = `${year}-${day}` < today ? `${year}-${day}` : `${year - 1}-${day}`
   const times = { startTime: "18:00:00", endTime: "21:00:00" }
   await tx
     .insert(sessions)
@@ -205,6 +230,27 @@ async function addLastVisit(tx: Transaction, today: string, fee: number): Promis
     .onConflictDoNothing()
     .returning({ id: bookings.id })
   if (added.length > 0) console.log(`  ${date}: new, a seen visit of ${RETURNING_PATIENT}`)
+
+  // Also for a visit that an older version of this command added without a record.
+  const [visit] = await tx
+    .select({ id: bookings.id })
+    .from(bookings)
+    .where(
+      and(
+        eq(bookings.sessionId, session.id),
+        eq(bookings.userId, ONLINE_PATIENT_ID),
+        eq(bookings.patientName, RETURNING_PATIENT),
+        eq(bookings.status, "COMPLETED")
+      )
+    )
+    .limit(1)
+  if (!visit) return
+  const saved = await tx
+    .insert(visits)
+    .values({ bookingId: visit.id, weightKg, notes, savedAt: start })
+    .onConflictDoNothing()
+    .returning({ id: visits.bookingId })
+  if (saved.length > 0) console.log(`  ${date}: new, the record of that visit`)
 }
 
 function toValues(patient: (typeof sampleQueue)[number] = {}) {

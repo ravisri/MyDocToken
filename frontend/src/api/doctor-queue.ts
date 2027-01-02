@@ -12,6 +12,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query"
 
+import { visitsKey } from "@/api/visits"
 import { apiGet, apiPost } from "@/lib/api-client"
 
 /** How often to look for patients that the reception checked in. */
@@ -24,8 +25,13 @@ const doctorQueueKey = (clinicId: string) => [
 ]
 
 /** Today's queue of the signed-in doctor. Without a session, the server chooses it. */
-export function useDoctorQueue(clinicId: string, sessionId: string | null) {
+export function useDoctorQueue(
+  clinicId: string,
+  sessionId: string | null,
+  { enabled = true } = {}
+) {
   return useQuery({
+    enabled,
     queryKey: [...doctorQueueKey(clinicId), sessionId],
     queryFn: ({ signal }) =>
       apiGet<DoctorQueueResponse>(`/clinics/${clinicId}/doctor-queue`, {
@@ -48,8 +54,10 @@ type CallChange = { sessionId: string } & (
 /** Stays pending until the new queue is here, because one call moves several patients. */
 export function useCallPatient(clinicId: string) {
   const queryClient = useQueryClient()
-  const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: doctorQueueKey(clinicId) })
+  function refresh() {
+    void queryClient.invalidateQueries({ queryKey: visitsKey(clinicId) })
+    return queryClient.invalidateQueries({ queryKey: doctorQueueKey(clinicId) })
+  }
 
   return useMutation({
     mutationFn: async (change: CallChange): Promise<Call | null> => {

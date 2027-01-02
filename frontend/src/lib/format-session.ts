@@ -72,12 +72,19 @@ export function formatSessionDay(
 /** "Mon, 4 Jan". The date looks like "2027-01-04". */
 export function formatDate(date: string, language: Language): string {
   // A date without a time is read as UTC, so it must be shown as UTC too.
-  return new Date(date).toLocaleDateString(`${language}-IN`, {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
-  })
+  return shortenMonth(
+    new Date(date).toLocaleDateString(`${language}-IN`, {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      timeZone: "UTC",
+    })
+  )
+}
+
+/** Browsers write "Sept" for India, but all other months have three letters. */
+function shortenMonth(text: string): string {
+  return text.replace(/\bSept\b/, "Sep")
 }
 
 /** "Today" or "Mon, 4 Jan". */
@@ -102,6 +109,19 @@ export function formatDayAndDate(
   return `${words[language].todayName}, ${day} ${month}`
 }
 
+/** "14 Nov", or "14 Nov 2025" when that is not the year of today. */
+export function formatVisitDate(
+  date: string,
+  today: string,
+  language: Language
+): string {
+  const { day, month } = getDateParts(date, language)
+  const year = date.slice(0, 4)
+  return year === today.slice(0, 4)
+    ? `${day} ${month}`
+    : `${day} ${month} ${year}`
+}
+
 /** The parts of "Mon 4 Jan", to show them under each other. */
 export function getDateParts(date: string, language: Language) {
   const format = (options: Intl.DateTimeFormatOptions) =>
@@ -112,7 +132,7 @@ export function getDateParts(date: string, language: Language) {
   return {
     weekday: format({ weekday: "short" }),
     day: format({ day: "numeric" }),
-    month: format({ month: "short" }),
+    month: shortenMonth(format({ month: "short" })),
   }
 }
 
