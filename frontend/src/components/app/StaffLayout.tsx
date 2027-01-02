@@ -15,7 +15,8 @@ import type { StaffClinic } from "@/lib/staff-clinic"
 import { useLanguageStore } from "@/stores/language-store"
 
 type StaffLayoutProps = {
-  clinic: StaffClinic
+  /** Left out on the pages of our super admin, who works at no clinic. */
+  clinic?: StaffClinic
   /** The menu item to highlight. */
   page: StaffPage
   /** Things to do on a page, shown in the side menu. 0 shows nothing. */
@@ -53,7 +54,9 @@ export function StaffLayout({
   actionBar,
   children,
 }: StaffLayoutProps) {
+  const text = staffNavText[useLanguageStore((state) => state.language)]
   const { data: user } = useCurrentUser()
+  const isAdmin = clinic === undefined
   // In the design of D1, the coloured area on phones is 4px taller than on R1.
   const isDoctorQueue = page === "doctorQueue"
   // D2's title has other distances than R4's.
@@ -66,10 +69,15 @@ export function StaffLayout({
         <header
           className={cn(
             "rounded-b-xl bg-sidebar px-4 pt-3 text-sidebar-accent-foreground lg:rounded-none lg:bg-transparent lg:px-8 lg:pt-6 lg:pb-0 lg:text-foreground",
-            isDoctorQueue ? "pb-19" : "pb-18"
+            isDoctorQueue ? "pb-19" : isAdmin ? "pb-12" : "pb-18"
           )}
         >
-          <div className="mx-auto max-w-xl lg:mx-0 lg:flex lg:max-w-none lg:items-center lg:justify-between lg:gap-4">
+          <div
+            className={cn(
+              "mx-auto max-w-xl lg:mx-0 lg:flex lg:max-w-none lg:justify-between lg:gap-4",
+              isAdmin ? "lg:items-end" : "lg:items-center"
+            )}
+          >
             <div className="flex items-center gap-3 lg:hidden">
               {back && (
                 <Link
@@ -81,9 +89,11 @@ export function StaffLayout({
                 </Link>
               )}
               <p className="min-w-0 grow type-caption wrap-break-word">
-                {clinic.name}
+                {clinic?.name ?? `MyDocToken, ${text.roles.ADMIN}`}
               </p>
-              {user && <StaffAccountMenu user={user} role={clinic.role} />}
+              {user && (
+                <StaffAccountMenu user={user} role={clinic?.role ?? "ADMIN"} />
+              )}
             </div>
             <div className="min-w-0">
               {back?.desktopLabel && (
@@ -111,8 +121,8 @@ export function StaffLayout({
         <div
           className={cn(
             "relative mx-auto w-full max-w-xl grow px-4 pb-6 lg:static lg:mx-0 lg:mt-0 lg:max-w-none lg:px-8 lg:pt-6",
-            isDoctorQueue ? "-mt-15" : "-mt-14",
-            isVisit && "lg:pt-5"
+            isDoctorQueue ? "-mt-15" : isAdmin ? "-mt-6" : "-mt-14",
+            (isVisit || isAdmin) && "lg:pt-5"
           )}
         >
           {children}
@@ -146,7 +156,9 @@ function SideMenu({ clinic, page, counts }: SideMenuProps) {
         <p className="type-heading text-sidebar-accent-foreground">
           MyDocToken
         </p>
-        <p className="type-caption wrap-break-word">{clinic.name}</p>
+        <p className="type-caption wrap-break-word">
+          {clinic?.name ?? text.roles.ADMIN}
+        </p>
       </div>
       <nav aria-label={text[nav.label]} className="flex grow flex-col gap-1">
         {nav.side.map(({ page: itemPage, to, icon: Icon }) => {
@@ -167,7 +179,15 @@ function SideMenu({ clinic, page, counts }: SideMenuProps) {
               <Icon className="size-5 shrink-0" aria-hidden />
               <span className="min-w-0 grow">{text.pages[itemPage]}</span>
               {count > 0 && (
-                <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-[7px] type-caption text-primary-foreground tabular-nums">
+                <span
+                  className={cn(
+                    "flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-[7px] type-caption font-semibold text-primary-foreground tabular-nums",
+                    // In dark mode the chosen item has the primary colour itself.
+                    isCurrent &&
+                      "dark:bg-sidebar-primary-foreground dark:text-sidebar-primary"
+                  )}
+                >
+                  <span className="sr-only">{text.waiting} </span>
                   {count}
                 </span>
               )}
@@ -179,7 +199,7 @@ function SideMenu({ clinic, page, counts }: SideMenuProps) {
         <div className="border-t border-sidebar-border pt-3">
           <StaffAccount
             user={user}
-            role={clinic.role}
+            role={clinic?.role ?? "ADMIN"}
             buttonClass={darkButtonClass}
             nameClass="text-sidebar-accent-foreground"
           />

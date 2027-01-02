@@ -66,7 +66,7 @@ export function ClinicStatusPage() {
         header={
           <ClinicSetupHeader
             step={3}
-            status={<ClinicStatusChip isSent />}
+            status={<ClinicStatusChip status="TO_CHECK" />}
             title={text.checking}
             subtitle={text.checkingDetail}
             backTo="/"
@@ -131,7 +131,7 @@ export function ClinicStatusPage() {
     <PageFrame
       header={
         <ClinicSetupHeader
-          status={<ClinicStatusChip isSent={false} />}
+          status={<ClinicStatusChip status="DRAFT" />}
           title={text.sentBack}
           subtitle={text.sentBackDetail}
           backTo="/"

@@ -30,7 +30,7 @@ export function ClinicProgress({
     <section className="flex flex-col gap-4 rounded-xl border bg-card p-4 text-card-foreground md:p-6">
       <div className="flex items-center justify-between gap-2">
         <h2 className="type-heading">{text.yourClinic}</h2>
-        <ClinicStatusChip isSent={isSent} />
+        <ClinicStatusChip status={isSent ? "TO_CHECK" : "DRAFT"} />
       </div>
       <ClinicName draft={draft} />
       {children}

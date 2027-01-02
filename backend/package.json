@@ -10,7 +10,8 @@
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx src/db/seed.ts",
     "db:demo-queue": "tsx src/db/demo-queue.ts",
-    "staff:add": "tsx src/db/add-staff.ts"
+    "staff:add": "tsx src/db/add-staff.ts",
+    "admin:add": "tsx src/db/set-admin.ts"
   },
   "keywords": [],
   "author": "",

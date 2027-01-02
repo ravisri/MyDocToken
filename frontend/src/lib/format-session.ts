@@ -228,7 +228,7 @@ export function formatSentDay(
 }
 
 /** The date in India of an ISO date and time. */
-function getIndiaDate(value: string) {
+export function getIndiaDate(value: string) {
   // This locale writes dates as "2026-12-31", like the server.
   return new Date(value).toLocaleDateString("en-CA", {
     timeZone: "Asia/Kolkata",

@@ -1,6 +1,8 @@
 import type { ClinicRole, CurrentUser } from "@shared/auth"
 import { useOutletContext } from "react-router-dom"
 
+import { ADMIN_CLINICS_PATH } from "@/lib/admin"
+
 export type StaffClinic = CurrentUser["clinics"][number]
 
 /** Opens after sign-in for people who work at a reception. */
@@ -38,8 +40,14 @@ export function findStaffClinic(
   return user?.clinics.find(({ role }) => roles.includes(role))
 }
 
-/** Where people who work at a clinic start. undefined for everyone else. */
+/**
+ * Where our admins and people who work at a clinic start. undefined for everyone else.
+ * Admins who also work at a clinic start as admin, until S2 lets them choose.
+ */
 export function findWorkplace(user: CurrentUser | null | undefined) {
+  if (user?.isAdmin) {
+    return { kind: "admin", path: ADMIN_CLINICS_PATH, clinic: null } as const
+  }
   const reception = findStaffClinic(user, receptionRoles)
   if (reception) {
     return {
@@ -59,7 +67,7 @@ export function findWorkplace(user: CurrentUser | null | undefined) {
   return undefined
 }
 
-/** The first page after sign-in: work for clinic staff, Home for everyone else. */
+/** The first page after sign-in: work for admins and clinic staff, Home for everyone else. */
 export function getStartPath(user: CurrentUser) {
   return findWorkplace(user)?.path ?? "/"
 }

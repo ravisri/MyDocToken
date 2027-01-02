@@ -1,5 +1,5 @@
 import { useId } from "react"
-import type { ClinicRole, CurrentUser } from "@shared/auth"
+import type { CurrentUser } from "@shared/auth"
 import { cn } from "cn"
 import { House } from "lucide-react"
 import { Link } from "react-router-dom"
@@ -7,12 +7,12 @@ import { Link } from "react-router-dom"
 import { appButtonSizes } from "@/components/app/AppButton"
 import { LanguageButton } from "@/components/app/LanguageButton"
 import { LogoutButton } from "@/components/app/LogoutButton"
-import { staffNavText } from "@/components/app/staff-nav-text"
+import { staffNavText, type StaffRole } from "@/components/app/staff-nav-text"
 import { ThemeButton } from "@/components/app/ThemeButton"
 import { getInitial } from "@/lib/get-initial"
 import { useLanguageStore } from "@/stores/language-store"
 
-type StaffAccountProps = { user: CurrentUser; role: ClinicRole }
+type StaffAccountProps = { user: CurrentUser; role: StaffRole }
 
 /** Phones and tablets: the person's initial, which opens their name and the buttons. */
 export function StaffAccountMenu({ user, role }: StaffAccountProps) {

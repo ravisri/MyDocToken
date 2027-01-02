@@ -1,5 +1,5 @@
 /**
- * Adds sample clinics, doctors, accounts for each role, reviews, two weeks of sessions and some bookings for today.
+ * Adds sample clinics, doctors, clinics that wait for our admin, accounts for each role, reviews, two weeks of sessions and some bookings for today.
  * Development only.
  * Run it again when the dates run out: existing rows stay as they are.
  */
@@ -10,6 +10,8 @@ import { sampleAccounts } from "../modules/auth/sample-accounts.js"
 import { closeDatabase, db } from "./client.js"
 import {
   bookings,
+  clinicCertificates,
+  clinicDrafts,
   clinicMembers,
   clinics,
   doctors,
@@ -82,6 +84,35 @@ const sampleReviews: SampleReview[] = [
   { doctor: 5, patientName: "Raju Y.", rating: 4, comment: "Knee pain is much better now." },
 ]
 
+const draftOwnerId = (n: number) => `00000000-0000-4000-8000-00000000050${n}`
+const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000)
+
+const sampleDraftProfile = {
+  isOwnerDoctor: true,
+  address: "Main Road",
+  medicalCouncil: "ANDHRA_PRADESH" as const,
+  phone: SAMPLE_PHONE,
+  weekdays: [1, 2, 3, 4, 5, 6],
+  isMorningOpen: true,
+  morningStart: "09:00",
+  morningEnd: "12:00",
+  morningTokens: 20,
+  isEveningOpen: true,
+  eveningStart: "17:00",
+  eveningEnd: "20:00",
+  eveningTokens: 30,
+  fee: 300,
+  paymentMode: "CLINIC" as const,
+  upiId: "",
+}
+
+// For our admin (A2). Each has its own sample owner, because a person has one draft.
+const sampleDrafts: (typeof clinicDrafts.$inferInsert)[] = [
+  { ...sampleDraftProfile, userId: draftOwnerId(1), name: "Sunrise Eye Clinic", doctorName: "Padma Latha", area: "Benz Circle", city: "Vijayawada", latitude: 16.4975, longitude: 80.6559, registrationNumber: "SAMPLE-1001", specialization: "EYES", sentAt: daysAgo(2) },
+  { ...sampleDraftProfile, userId: draftOwnerId(2), name: "Vasavi Dental Clinic", doctorName: "Harish Goud", area: "Karimnagar", city: "Karimnagar", latitude: 18.4386, longitude: 79.1288, registrationNumber: "SAMPLE-1002", medicalCouncil: "TELANGANA", specialization: "TEETH", sentAt: daysAgo(0) },
+  { ...sampleDraftProfile, userId: draftOwnerId(3), name: "City Care Clinic", doctorName: "Anil Varma", area: "Magunta Layout", city: "Nellore", latitude: 14.4426, longitude: 79.9865, registrationNumber: "SAMPLE-1003", specialization: "GENERAL", sentBackReason: "The certificate is not clear. Please send a new photo.", sentBackAt: daysAgo(3) },
+]
+
 // The payments that wait on R3, in the order of their tokens. The second person sent it again.
 const samplePayments = [
   { patientName: "Meera Joshi", utrs: ["234567890123"], minutesAgo: 31 },
@@ -151,12 +182,19 @@ async function seed() {
     await tx
       .insert(users)
       .values([
-        ...sampleAccounts.map(({ id, key, name, email }) => ({
+        ...sampleAccounts.map(({ id, key, name, email, isAdmin }) => ({
           id,
           // Google's own IDs are numbers, so this never matches a real person.
           googleId: `sample:${key}`,
           name,
           email,
+          isAdmin,
+        })),
+        ...sampleDrafts.map(({ userId, doctorName }, index) => ({
+          id: userId,
+          googleId: `sample:draft-owner-${index + 1}`,
+          name: doctorName,
+          email: `draft-owner-${index + 1}@example.com`,
         })),
         {
           id: ONLINE_PATIENT_ID,
@@ -180,6 +218,7 @@ async function seed() {
         )
       )
       .onConflictDoNothing()
+    await addDrafts(tx)
     await tx.insert(sessions).values(sampleSessions).onConflictDoNothing()
     await tx
       .insert(feedback)
@@ -259,6 +298,22 @@ async function seed() {
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
+/** A draft that is already there stays as it is. */
+async function addDrafts(tx: Transaction) {
+  const added = await tx
+    .insert(clinicDrafts)
+    .values(sampleDrafts)
+    .onConflictDoNothing()
+    .returning({ userId: clinicDrafts.userId })
+  if (added.length === 0) return
+  const data = await drawCertificate()
+  await tx
+    .insert(clinicCertificates)
+    .values(
+      added.map(({ userId }) => ({ userId, name: "certificate.jpg", type: "image/webp", data }))
+    )
+}
+
 /** Gives each of these bookings the proofs from samplePayments. */
 async function addPayments(tx: Transaction, pending: (typeof bookings.$inferSelect)[]) {
   for (const booking of pending) {
@@ -279,6 +334,16 @@ async function addPayments(tx: Transaction, pending: (typeof bookings.$inferSele
       })
     }
   }
+}
+
+function drawCertificate(): Promise<Buffer> {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="700" font-family="sans-serif" text-anchor="middle">
+    <rect width="1000" height="700" fill="#ffffff"/>
+    <rect x="30" y="30" width="940" height="640" fill="none" stroke="#15275f" stroke-width="6"/>
+    <text x="500" y="300" font-size="52">Certificate of registration</text>
+    <text x="500" y="400" font-size="32">Sample picture</text>
+  </svg>`
+  return sharp(Buffer.from(svg)).webp().toBuffer()
 }
 
 /** A picture with the shape of a phone screen, clearly marked as a sample. */

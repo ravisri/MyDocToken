@@ -34,7 +34,7 @@ authRoutes.get("/auth/sample-accounts", (_req, res) => {
 // When it is off, this route does not exist and the answer is 404.
 if (env.DEV_SIGN_IN_ENABLED) {
   const sampleSignInSchema: z.ZodType<SampleSignInRequest> = z.object({
-    account: z.enum(["patient", "receptionist", "doctor", "owner"]),
+    account: z.enum(["patient", "receptionist", "doctor", "owner", "admin"]),
   })
 
   authRoutes.post("/auth/sample", async (req, res) => {

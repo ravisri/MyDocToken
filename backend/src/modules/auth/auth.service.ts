@@ -22,5 +22,5 @@ export async function signInWithGoogle(code: string): Promise<User> {
 /** Picks the fields the browser may see. */
 export async function toCurrentUser(user: User): Promise<CurrentUser> {
   const clinics = await findClinicsOf(user.id)
-  return { id: user.id, name: user.name, email: user.email, clinics }
+  return { id: user.id, name: user.name, email: user.email, isAdmin: user.isAdmin, clinics }
 }

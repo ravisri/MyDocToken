@@ -259,7 +259,7 @@ function HowItWorks({ text }: { text: HomeText }) {
   )
 }
 
-/** For people who work at a clinic. Everyone else does not see it. */
+/** For people who work at a clinic, and our admins. Everyone else does not see it. */
 function WorkLink({ text }: { text: HomeText }) {
   const { data: user } = useCurrentUser()
   const workplace = findWorkplace(user)
@@ -276,7 +276,7 @@ function WorkLink({ text }: { text: HomeText }) {
       <span className="min-w-0 flex-1">
         <span className="block type-label">{text[workplace.kind]}</span>
         <span className="block type-caption wrap-break-word text-muted-foreground">
-          {workplace.clinic.name}
+          {workplace.clinic?.name ?? text.superAdmin}
         </span>
       </span>
       <ChevronRight className="size-5 shrink-0" aria-hidden />

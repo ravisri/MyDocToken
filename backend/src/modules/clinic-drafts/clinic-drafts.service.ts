@@ -86,6 +86,7 @@ export async function sendClinicDraft(
         ...changedNow(),
         sentAt: new Date(),
         sentBackReason: null,
+        sentBackAt: null,
       })
       .where(eq(clinicDrafts.userId, userId))
   })

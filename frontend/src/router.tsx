@@ -4,8 +4,10 @@ import {
   ScrollRestoration,
 } from "react-router-dom"
 
+import { RequireAdmin } from "@/components/app/RequireAdmin"
 import { RequireSignIn } from "@/components/app/RequireSignIn"
 import { RequireStaff } from "@/components/app/RequireStaff"
+import { ADMIN_CLINICS_PATH } from "@/lib/admin"
 import {
   CLINIC_SETUP_PATH,
   CLINIC_STATUS_PATH,
@@ -21,6 +23,7 @@ import {
   toVisitPage,
   WALK_IN_PATH,
 } from "@/lib/staff-clinic"
+import { AdminClinicsPage } from "@/pages/AdminClinicsPage"
 import { BookingDetailsPage } from "@/pages/BookingDetailsPage"
 import { BookingPage } from "@/pages/BookingPage"
 import { ClinicStatusPage } from "@/pages/ClinicStatusPage"
@@ -100,6 +103,14 @@ export const router = createBrowserRouter([
             children: [
               { path: DOCTOR_QUEUE_PATH, element: <DoctorQueuePage /> },
               { path: toVisitPage(":bookingId"), element: <VisitRecordPage /> },
+            ],
+          },
+
+          // Our super admins only.
+          {
+            element: <RequireAdmin />,
+            children: [
+              { path: ADMIN_CLINICS_PATH, element: <AdminClinicsPage /> },
             ],
           },
         ],

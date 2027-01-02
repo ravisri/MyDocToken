@@ -63,6 +63,14 @@ Until owners can do it in the app, add staff with a command. The person must hav
 
 With a wrong ID it lists all clinics. A DOCTOR also needs the doctor ID, because doctors see only their own queue. Leave it out to list the doctors of the clinic. Run it again with another role to change the role. It uses the database in `DATABASE_URL`. To take access away, delete the row in `clinic_members`.
 
+## Super admins
+
+Super admins check the clinics that owners send. The person must have signed in once.
+
+`cd backend && npm run admin:add -- <email>`
+
+It works at once, and only for that Google account. To take it away, add `--remove` at the end. It uses the database in `DATABASE_URL`.
+
 ## Backend commands
 
 Use Node 22 or later. The host needs the whole repository, because the backend also reads `shared/`.
@@ -79,7 +87,7 @@ Use `/api/v1/health` yourself to confirm the database is connected. Do not give 
 
 ## Sample data
 
-`cd backend && npm run db:seed` adds sample clinics, doctors, accounts, reviews, two weeks of sessions and some bookings for today. Run `npm run db:migrate` first. Run the seed again when its dates run out.
+`cd backend && npm run db:seed` adds sample clinics, doctors, accounts, clinics that wait for a check, reviews, two weeks of sessions and some bookings for today. Run `npm run db:migrate` first. Run the seed again when its dates run out.
 
 Use it only on a development database. It stops if it finds a clinic it did not add itself, but an empty live database would still get the sample doctors.
 
@@ -93,10 +101,11 @@ They have no passwords. Set `DEV_SIGN_IN_ENABLED=true` in `backend/.env`, run th
 | Receptionist | Sample Receptionist | receptionist@example.com | Today’s queue |
 | Doctor | Dr. Imran Khan | doctor@example.com | Their own queue |
 | Clinic owner | Sample Owner | owner@example.com | Today’s queue, until the owner pages are built |
+| Super admin | Kavitha | admin@example.com | Clinics to check |
 
 To see a full queue on the doctor's page, run `npm run db:demo-queue` in `backend/`. It lists what it would change in today's session of Dr. Imran Khan. `npm run db:demo-queue -- --yes` makes the change, and can be repeated. Bookings of real accounts stay, but one who is with the doctor goes back to "checked in". Emergencies without a token are cancelled.
 
-The staff work at Little Stars Clinic, which has payments to check. A super admin account comes with the first admin page (A2): that role does not exist yet.
+The staff work at Little Stars Clinic, which has payments to check.
 
 ## Change the database
 

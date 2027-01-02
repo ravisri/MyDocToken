@@ -1,3 +1,4 @@
+import type { AdminClinicStatus } from "@shared/admin-clinics"
 import type { PaymentMode } from "@shared/doctors"
 
 import type { Language } from "@/stores/language-store"
@@ -9,8 +10,11 @@ const en = {
   checkInternet: "Check your internet and try again.",
   tryAgain: "Try again",
 
-  underVerification: "Under verification",
-  draft: "Draft",
+  statuses: {
+    TO_CHECK: "Under verification",
+    VERIFIED: "Verified",
+    DRAFT: "Draft",
+  } as Record<AdminClinicStatus, string>,
 
   checking: "Checking your clinic",
   checkingDetail: "You can close this page. Come back here to see the result.",
@@ -46,8 +50,11 @@ const te: ClinicStatusText = {
   checkInternet: "ఇంటర్నెట్ చూసుకుని మళ్లీ ప్రయత్నించండి.",
   tryAgain: "మళ్లీ ప్రయత్నించండి",
 
-  underVerification: "పరిశీలనలో ఉంది",
-  draft: "డ్రాఫ్ట్",
+  statuses: {
+    TO_CHECK: "పరిశీలనలో ఉంది",
+    VERIFIED: "ధృవీకరించారు",
+    DRAFT: "డ్రాఫ్ట్",
+  },
 
   checking: "మీ క్లినిక్‌ను పరిశీలిస్తున్నాము",
   checkingDetail: "ఈ పేజీని మూసేయవచ్చు. ఫలితం కోసం మళ్లీ ఇక్కడికి రండి.",

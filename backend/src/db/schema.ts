@@ -28,6 +28,8 @@ export const users = pgTable("users", {
   googleId: text("google_id").notNull().unique(),
   email: text("email").notNull(),
   name: text("name").notNull(),
+  // Our own super admin, who checks clinics. Only db/set-admin.ts changes it.
+  isAdmin: boolean("is_admin").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 })
 
@@ -130,6 +132,8 @@ export const clinicDrafts = pgTable(
     sentAt: timestamp("sent_at", { withTimezone: true }),
     // What our admin asks the owner to correct (A3). Sending it again empties it.
     sentBackReason: text("sent_back_reason"),
+    // When our admin sent it back. Set and emptied together with the reason.
+    sentBackAt: timestamp("sent_back_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },

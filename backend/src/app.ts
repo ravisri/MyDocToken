@@ -3,6 +3,7 @@ import cors from "cors"
 import express from "express"
 import { env } from "./config/env.js"
 import { errorHandler, notFound } from "./middleware/errors.js"
+import { adminClinicRoutes } from "./modules/admin/admin-clinics.routes.js"
 import { authRoutes } from "./modules/auth/auth.routes.js"
 import { bookingRoutes } from "./modules/bookings/bookings.routes.js"
 import { clinicBookingRoutes } from "./modules/clinic-bookings/clinic-bookings.routes.js"
@@ -51,6 +52,7 @@ app.use("/api/v1", walkInRoutes)
 app.use("/api/v1", clinicBookingRoutes)
 app.use("/api/v1", familyRoutes)
 app.use("/api/v1", clinicDraftRoutes)
+app.use("/api/v1", adminClinicRoutes)
 
 // Keep these two last: Express runs them only when nothing above answered.
 app.use(notFound)
