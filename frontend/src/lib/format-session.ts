@@ -155,6 +155,20 @@ export function formatClock(value: string, language: Language): string {
   })
 }
 
+/** "10:51 am", or "Fri, 1 Jan, 10:51 am" when that was not today in India. */
+export function formatSentAt(
+  value: string,
+  serverDate: string,
+  language: Language
+): string {
+  const clock = formatClock(value, language)
+  // This locale writes dates as "2026-12-31", like the server.
+  const date = new Date(value).toLocaleDateString("en-CA", {
+    timeZone: "Asia/Kolkata",
+  })
+  return date === serverDate ? clock : `${formatDate(date, language)}, ${clock}`
+}
+
 function getWeekdayName(day: number, language: Language) {
   // 1 January 2024 was a Monday.
   return new Date(Date.UTC(2024, 0, day)).toLocaleDateString(`${language}-IN`, {

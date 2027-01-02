@@ -6,6 +6,8 @@ type TokenTicketProps = {
   token: number
   /** Names this part of the page for screen readers. */
   title: string
+  /** Phones only: a thin line around the ticket, for a page where it lies on a pale background. */
+  hasBorder?: boolean
   /** Right side: time and a note. */
   children: ReactNode
 }
@@ -15,9 +17,10 @@ export function TokenTicket({
   label,
   token,
   title,
+  hasBorder = false,
   children,
 }: TokenTicketProps) {
-  return (
+  const ticket = (
     <section
       aria-label={title}
       className="grid grid-cols-[7rem_minmax(0,1fr)] overflow-hidden rounded-xl ticket-side"
@@ -30,5 +33,13 @@ export function TokenTicket({
         {children}
       </div>
     </section>
+  )
+  if (!hasBorder) return ticket
+
+  // Around the ticket, because the notches would cut through a border of its own.
+  return (
+    <div className="rounded-[calc(var(--radius)+7px)] border md:border-0">
+      {ticket}
+    </div>
   )
 }

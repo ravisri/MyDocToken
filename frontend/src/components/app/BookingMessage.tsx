@@ -6,7 +6,6 @@ import { Link } from "react-router-dom"
 import { AppButton, appButtonSizes } from "@/components/app/AppButton"
 import { bookingMessageText } from "@/components/app/booking-message-text"
 import { BookingHeader } from "@/components/app/BookingHeader"
-import { BookingTicket } from "@/components/app/BookingTicket"
 import { LoadingActionBar } from "@/components/app/LoadingActionBar"
 import { MessageCard } from "@/components/app/MessageCard"
 import { PatientLayout } from "@/components/app/PatientLayout"
@@ -15,7 +14,6 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { ApiError } from "@/lib/api-client"
 import { toSessionPath } from "@/lib/booking-choice"
 import { bookingText } from "@/pages/booking-text"
-import { paymentText } from "@/pages/payment-text"
 import { useLanguageStore } from "@/stores/language-store"
 
 type BookingMessageProps = {
@@ -32,7 +30,7 @@ type BookingMessageProps = {
   onRetry: () => void
 }
 
-/** The whole page when there is no booking to show: loading, payment being checked, released, cancelled, not found or failed. */
+/** The whole page when there is no booking to show: loading, released, cancelled, not found or failed. */
 export function BookingMessage({
   section,
   booking,
@@ -47,13 +45,10 @@ export function BookingMessage({
   const mainRef = useRef<HTMLElement>(null)
   const notFound = isNotFound(error)
   const isLoading = !notFound && !hasFailed && (!booking || isWaiting)
-  const isChecking = booking?.status === "PAYMENT_PENDING"
   const sessionPath = booking ? toSessionPath(booking) : "/doctors"
   const back = getBack()
 
   function getBack() {
-    // The seat is paid, so choosing another session is not the way back.
-    if (isChecking) return { to: "/", text: text.home, label: text.goHome }
     if (booking) return { to: sessionPath, text: text.back, label: text.backTo }
     return { to: sessionPath, text: text.seeDoctors, label: text.seeDoctors }
   }
@@ -89,19 +84,6 @@ export function BookingMessage({
           </p>
           <Skeleton aria-hidden className="h-80 rounded-xl" />
         </>
-      )
-    }
-    if (booking && isChecking) {
-      return (
-        <div className="flex flex-col gap-4">
-          <BookingTicket
-            booking={booking}
-            label={paymentText[language].keptForYou}
-          />
-          <MessageCard title={text.checking} detail={text.checkingDetail}>
-            <ButtonLink to="/">{text.goHome}</ButtonLink>
-          </MessageCard>
-        </div>
       )
     }
     if (booking?.status === "CANCELLED") {

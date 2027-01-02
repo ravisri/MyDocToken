@@ -28,6 +28,7 @@ import { ProblemPicker } from "@/components/app/ProblemPicker"
 import { toSessionPath } from "@/lib/booking-choice"
 import { formatFee, getBookingRows } from "@/lib/booking-rows"
 import { isFailed } from "@/lib/is-failed"
+import { hasPaymentStatus, toPaymentStatusPath } from "@/lib/payment-status"
 import { formatPhone, isMobileNumber, toPhoneDigits } from "@/lib/phone"
 import { useHold } from "@/lib/use-hold"
 import { bookingText } from "@/pages/booking-text"
@@ -78,6 +79,9 @@ export function PatientDetailsPage() {
   // Also how the patient leaves this page after "Get my token".
   if (booking?.status === "CONFIRMED" || booking?.status === "COMPLETED") {
     return <Navigate to={`/bookings/${booking.id}`} replace />
+  }
+  if (booking && hasPaymentStatus(booking)) {
+    return <Navigate to={toPaymentStatusPath(booking)} replace />
   }
   return (
     <BookingMessage

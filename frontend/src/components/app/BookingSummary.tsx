@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 
+import { DetailRows } from "@/components/app/DetailRows"
 import { ProfileCard } from "@/components/app/ProfileCard"
 import { getInitial } from "@/lib/get-initial"
 
@@ -42,14 +43,7 @@ export function BookingSummary({
           </p>
         </div>
       </div>
-      <dl className="type-body">
-        {rows.map(({ label, value }) => (
-          <div key={label} className="flex justify-between gap-4 py-1.5">
-            <dt className="text-muted-foreground">{label}</dt>
-            <dd className="text-right font-semibold">{value}</dd>
-          </div>
-        ))}
-      </dl>
+      <DetailRows rows={rows} />
       {children}
     </ProfileCard>
   )

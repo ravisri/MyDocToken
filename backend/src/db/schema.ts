@@ -67,6 +67,8 @@ export const clinics = pgTable("clinics", {
   paymentMode: paymentModeEnum("payment_mode").notNull(),
   // Where patients pay, like "name@bank". Empty for clinics that take the fee at the desk.
   upiId: text("upi_id"),
+  // Patients can call it, for example about a payment.
+  phone: text("phone"),
   // When our admin checked the clinic. Empty until then.
   verifiedAt: timestamp("verified_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -237,6 +239,13 @@ export const bookings = pgTable(
 // Keep the same as the stores in modules/payments/screenshot-store.ts.
 export const screenshotStoreEnum = pgEnum("screenshot_store", ["DATABASE", "EXTERNAL"])
 
+// Keep the same as PaymentRejection in shared/bookings.ts.
+export const paymentRejectionEnum = pgEnum("payment_rejection", [
+  "UTR_NOT_FOUND",
+  "AMOUNT_DIFFERENT",
+  "SCREENSHOT_UNCLEAR",
+])
+
 /** What a patient sent to show that they paid. One row for each time they sent it. */
 export const paymentProofs = pgTable(
   "payment_proofs",
@@ -250,6 +259,8 @@ export const paymentProofs = pgTable(
     // Where the picture is. Saved for each proof, so changing the store keeps old ones readable.
     screenshotStore: screenshotStoreEnum("screenshot_store").notNull(),
     screenshotKey: text("screenshot_key").notNull(),
+    // Empty until the clinic rejects it. The patient sees this reason.
+    rejection: paymentRejectionEnum("rejection"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

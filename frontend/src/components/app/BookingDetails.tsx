@@ -3,6 +3,7 @@ import type { Booking } from "@shared/bookings"
 import { Check, Download, Share2 } from "lucide-react"
 
 import { AppButton } from "@/components/app/AppButton"
+import { DetailRows } from "@/components/app/DetailRows"
 import { ProfileCard } from "@/components/app/ProfileCard"
 import { shareBooking } from "@/lib/share-booking"
 import { getTokenDetails } from "@/lib/token-details"
@@ -51,16 +52,7 @@ export function BookingDetails({ booking }: { booking: Booking }) {
           {booking.status === "COMPLETED" ? text.completed : text.confirmed}
         </span>
       </div>
-      <dl className="type-body">
-        {rows.map(({ label, value }) => (
-          <div key={label} className="flex justify-between gap-4 py-1.5">
-            <dt className="text-muted-foreground">{label}</dt>
-            <dd className="min-w-0 text-right font-semibold wrap-break-word">
-              {value}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <DetailRows rows={rows} />
       <div>
         <div className="flex gap-2">
           <AppButton

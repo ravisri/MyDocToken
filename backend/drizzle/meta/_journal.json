@@ -50,6 +50,13 @@
       "when": 1798869567966,
       "tag": "0006_payment_proofs",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798871635603,
+      "tag": "0007_payment_status",
+      "breakpoints": true
     }
   ]
 }

@@ -17,6 +17,8 @@ import { apiGet, apiPost, apiPostForm, apiPut } from "@/lib/api-client"
 const bookingKey = (bookingId: string) => ["booking", bookingId]
 const upcomingBookingsKey = ["bookings", "upcoming"]
 const MINUTE_MS = 60_000
+/** How often to ask if the clinic has checked a payment. */
+const PAYMENT_CHECK_MS = 30_000
 
 /** Holds a seat for 10 minutes. */
 export function useCreateBooking(doctorId: string) {
@@ -40,20 +42,26 @@ export function useCreateBooking(doctorId: string) {
   })
 }
 
-/** On the day of the visit it loads again every minute, so the advice on P9 stays right. */
+/**
+ * Loads again by itself while the clinic checks a payment (P8), and every minute on the day of
+ * the visit, so the advice on P9 stays right.
+ */
 export function useBooking(bookingId: string) {
   return useQuery({
     queryKey: bookingKey(bookingId),
     queryFn: ({ signal }) =>
       apiGet<Booking>(`/bookings/${encodeURIComponent(bookingId)}`, { signal }),
-    refetchInterval: ({ state: { data } }) =>
-      data?.status === "CONFIRMED" && data.session.date === data.serverDate
+    refetchInterval: ({ state: { data } }) => {
+      if (data?.status === "PAYMENT_PENDING") return PAYMENT_CHECK_MS
+      return data?.status === "CONFIRMED" &&
+        data.session.date === data.serverDate
         ? MINUTE_MS
-        : false,
+        : false
+    },
   })
 }
 
-/** Confirmed bookings from today on, the next visit first. */
+/** Confirmed bookings and open payments from today on, the next visit first. */
 export function useUpcomingBookings() {
   return useQuery({
     queryKey: upcomingBookingsKey,
@@ -61,6 +69,12 @@ export function useUpcomingBookings() {
       apiGet<BookingListResponse>("/bookings?tab=upcoming", { signal }),
     // Home waits for this answer, so after a failure it shows the search at once.
     retry: false,
+    // A booking can expire or be confirmed at any moment, so never trust an older answer.
+    refetchOnMount: "always",
+    refetchInterval: ({ state: { data } }) =>
+      data?.payments.some(({ status }) => status === "PAYMENT_PENDING")
+        ? PAYMENT_CHECK_MS
+        : false,
   })
 }
 
@@ -106,7 +120,7 @@ export function useExtendHold({ id }: Booking) {
 /** What the patient sends after paying by UPI. The UTR has only digits. */
 export type PaymentProof = { utr: string; screenshot: File }
 
-/** Sends the proof to the clinic. The timer stops, and the seat is kept until they answer. */
+/** Sends the proof to the clinic. The answer says if a seat is kept until they reply. */
 export function useSendPaymentProof({ id, doctor }: Booking) {
   const queryClient = useQueryClient()
 
@@ -120,6 +134,7 @@ export function useSendPaymentProof({ id, doctor }: Booking) {
     networkMode: "always",
     onSuccess: async (booking) => {
       await saveBooking(queryClient, booking)
+      void queryClient.invalidateQueries({ queryKey: upcomingBookingsKey })
       void queryClient.invalidateQueries({
         queryKey: ["doctor", doctor.id, "availability"],
       })

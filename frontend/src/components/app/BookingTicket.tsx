@@ -9,10 +9,18 @@ type BookingTicketProps = {
   booking: Booking
   /** Above the number. "Your token" when left out. */
   label?: string
+  /** For screen readers. "Your token" when left out. */
+  title?: string
+  hasBorder?: boolean
 }
 
 /** The token of a booking, with its day and about when the patient is called. */
-export function BookingTicket({ booking, label }: BookingTicketProps) {
+export function BookingTicket({
+  booking,
+  label,
+  title,
+  hasBorder,
+}: BookingTicketProps) {
   const language = useLanguageStore((state) => state.language)
   const text = bookingText[language]
   const { session, serverDate, estimatedAt, token } = booking
@@ -20,7 +28,8 @@ export function BookingTicket({ booking, label }: BookingTicketProps) {
 
   return (
     <TokenTicket
-      title={text.yourToken}
+      title={title ?? text.yourToken}
+      hasBorder={hasBorder}
       label={label ?? text.yourToken}
       token={token}
     >

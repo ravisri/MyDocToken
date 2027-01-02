@@ -20,13 +20,14 @@ const morning = { type: "MORNING", startTime: "09:00", endTime: "12:00" } as con
 const evening = { type: "EVENING", startTime: "17:00", endTime: "20:00" } as const
 const lateEvening = { type: "EVENING", startTime: "18:00", endTime: "21:00" } as const
 
-// The UPI IDs are not real, so nobody can pay them by mistake.
+// The phone number and the UPI IDs are not real, so nobody calls or pays them by mistake.
+const SAMPLE_PHONE = "0000000000"
 const sampleClinics: (typeof clinics.$inferInsert & { id: string })[] = [
-  { id: clinicId(1), name: "Sri Sai Clinic", address: "Main Road", area: "Hanamkonda", city: "Warangal", latitude: 18.0072, longitude: 79.5584, paymentMode: "CLINIC" },
-  { id: clinicId(2), name: "Little Stars Clinic", address: "Nakkalagutta", area: "Hanamkonda", city: "Warangal", latitude: 18.0136, longitude: 79.5641, paymentMode: "UPI", upiId: "littlestars@example" },
-  { id: clinicId(3), name: "Kakatiya Skin Care", address: "University Road", area: "Hanamkonda", city: "Warangal", latitude: 18.0021, longitude: 79.5702, paymentMode: "UPI", upiId: "kakatiyaskin@example" },
-  { id: clinicId(4), name: "Fort Road Clinic", address: "Fort Road", area: "Warangal", city: "Warangal", latitude: 17.9689, longitude: 79.5941, paymentMode: "CLINIC" },
-  { id: clinicId(5), name: "Kazipet Eye Clinic", address: "Station Road", area: "Kazipet", city: "Warangal", latitude: 17.9756, longitude: 79.502, paymentMode: "CLINIC" },
+  { id: clinicId(1), name: "Sri Sai Clinic", address: "Main Road", area: "Hanamkonda", city: "Warangal", latitude: 18.0072, longitude: 79.5584, paymentMode: "CLINIC", phone: SAMPLE_PHONE },
+  { id: clinicId(2), name: "Little Stars Clinic", address: "Nakkalagutta", area: "Hanamkonda", city: "Warangal", latitude: 18.0136, longitude: 79.5641, paymentMode: "UPI", upiId: "littlestars@example", phone: SAMPLE_PHONE },
+  { id: clinicId(3), name: "Kakatiya Skin Care", address: "University Road", area: "Hanamkonda", city: "Warangal", latitude: 18.0021, longitude: 79.5702, paymentMode: "UPI", upiId: "kakatiyaskin@example", phone: SAMPLE_PHONE },
+  { id: clinicId(4), name: "Fort Road Clinic", address: "Fort Road", area: "Warangal", city: "Warangal", latitude: 17.9689, longitude: 79.5941, paymentMode: "CLINIC", phone: SAMPLE_PHONE },
+  { id: clinicId(5), name: "Kazipet Eye Clinic", address: "Station Road", area: "Kazipet", city: "Warangal", latitude: 17.9756, longitude: 79.502, paymentMode: "CLINIC", phone: SAMPLE_PHONE },
 ]
 
 // weekdays: 0 is Sunday. The Kazipet doctor shows what an area looks like with nobody in today.
@@ -113,6 +114,7 @@ async function seed() {
           address: sql`coalesce(${clinics.address}, excluded.address)`,
           verifiedAt: sql`coalesce(${clinics.verifiedAt}, excluded.verified_at)`,
           upiId: sql`coalesce(${clinics.upiId}, excluded.upi_id)`,
+          phone: sql`coalesce(${clinics.phone}, excluded.phone)`,
         },
       })
     await tx

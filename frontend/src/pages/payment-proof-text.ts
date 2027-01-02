@@ -5,6 +5,8 @@ const en = {
   subtitle: (fee: string, clinic: string) => `${fee} to ${clinic}`,
   back: "Pay by UPI",
   backTo: "Back to payment",
+  backStatus: "Payment status",
+  backToStatus: "Back to payment status",
   proof: "Payment proof",
 
   utrTitle: "Type the UTR number",
@@ -31,6 +33,10 @@ const en = {
   safeDetail:
     "After you send this, the timer stops. The clinic checks its bank app and confirms your token.",
 
+  lateTitle: "The 10 minutes are over",
+  lateDetail:
+    "You can still send the proof. You get a token if a seat is free, or your money back.",
+
   send: "Send to clinic",
   sending: "Sending…",
   sendFailed: "Could not send. Check your internet and try again.",
@@ -43,6 +49,8 @@ const te: PaymentProofText = {
   subtitle: (fee, clinic) => `${clinic}‌కు ${fee}`,
   back: "UPI తో చెల్లింపు",
   backTo: "చెల్లింపుకు వెళ్లండి",
+  backStatus: "చెల్లింపు స్థితి",
+  backToStatus: "చెల్లింపు స్థితికి వెళ్లండి",
   proof: "చెల్లింపు రుజువు",
 
   utrTitle: "UTR నంబర్ టైప్ చేయండి",
@@ -65,6 +73,10 @@ const te: PaymentProofText = {
 
   safeTitle: "మీ సీటు భద్రంగా ఉంటుంది",
   safeDetail: "ఇది పంపాక టైమర్ ఆగుతుంది. క్లినిక్ తన బ్యాంక్ యాప్‌లో చూసి మీ టోకెన్ ఖాయం చేస్తుంది.",
+
+  lateTitle: "10 నిమిషాలు అయిపోయాయి",
+  lateDetail:
+    "మీరు ఇప్పటికీ రుజువు పంపవచ్చు. సీటు ఖాళీ ఉంటే టోకెన్ వస్తుంది, లేదంటే మీ డబ్బు తిరిగి వస్తుంది.",
 
   send: "క్లినిక్‌కు పంపండి",
   sending: "పంపుతున్నాం…",

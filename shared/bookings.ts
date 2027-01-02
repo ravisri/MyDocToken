@@ -43,6 +43,9 @@ export const UTR_LENGTH = 12
 export const SCREENSHOT_TYPES = ["image/png", "image/jpeg", "image/webp"]
 export const SCREENSHOT_MAX_MB = 10
 
+/** Why the clinic did not accept a payment. Codes, so the patient reads it in their language. */
+export type PaymentRejection = "UTR_NOT_FOUND" | "AMOUNT_DIFFERENT" | "SCREENSHOT_UNCLEAR"
+
 /** Answer of every /bookings endpoint. */
 export type Booking = {
   id: string
@@ -75,6 +78,8 @@ export type Booking = {
     city: string
     latitude: number
     longitude: number
+    /** For calls. null when the clinic gave none. */
+    phone: string | null
   }
   /** null until the patient details are saved. The problem is left out: only the clinic sees it. */
   patient: { name: string; age: number; phone: string } | null
@@ -85,7 +90,26 @@ export type Booking = {
   patientForm: { familyMemberId: string | null; problems: Problem[]; note: string } | null
   /** Where to pay. Only while the seat is held, and after the patient details are saved. */
   upi: { id: string; payeeName: string } | null
+  /**
+   * The latest payment proof, or null when none was sent. An EXPIRED booking with a proof was
+   * paid too late, when no seat was free: the clinic has to give the money back.
+   */
+  payment: {
+    utr: string
+    /** ISO format */
+    sentAt: string
+    /** null until the clinic rejects it. */
+    rejection: PaymentRejection | null
+  } | null
 }
 
-/** GET /bookings?tab=upcoming. Confirmed bookings from today on, the next visit first. At most 5. */
-export type BookingListResponse = { bookings: Booking[] }
+/** GET /bookings?tab=upcoming. Both lists start today, with the next visit first. At most 5 each. */
+export type BookingListResponse = {
+  /** Confirmed. */
+  bookings: Booking[]
+  /**
+   * UPI payments without a token yet: being checked, rejected, or paid too late. Also when the
+   * time ended before a proof was sent, until the session is over: the patient may have paid.
+   */
+  payments: Booking[]
+}

@@ -20,6 +20,7 @@ import { UpiPayment } from "@/components/app/UpiPayment"
 import { buttonVariants } from "@/components/ui/button"
 import { formatFee, getBookingRows } from "@/lib/booking-rows"
 import { isFailed } from "@/lib/is-failed"
+import { hasPaymentStatus, toPaymentStatusPath } from "@/lib/payment-status"
 import { useHold } from "@/lib/use-hold"
 import { bookingText } from "@/pages/booking-text"
 import { paymentText } from "@/pages/payment-text"
@@ -50,6 +51,10 @@ export function PaymentPage() {
   }
   if (booking?.status === "CONFIRMED" || booking?.status === "COMPLETED") {
     return <Navigate to={`/bookings/${booking.id}`} replace />
+  }
+  // Also when the time ends: P8 asks if the patient has already paid.
+  if (booking && hasPaymentStatus(booking)) {
+    return <Navigate to={toPaymentStatusPath(booking)} replace />
   }
   return (
     <BookingMessage

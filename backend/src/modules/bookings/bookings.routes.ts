@@ -37,7 +37,7 @@ bookingRoutes.post("/bookings", async (req, res) => {
 bookingRoutes.get("/bookings", async (req, res) => {
   const user = await requireUser(req)
   bookingListSchema.parse(req.query)
-  res.json({ bookings: await getUpcomingBookings(user.id) })
+  res.json(await getUpcomingBookings(user.id))
 })
 
 bookingRoutes.get("/bookings/:bookingId", async (req, res) => {

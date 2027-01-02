@@ -11,6 +11,7 @@ import { PatientLayout } from "@/components/app/PatientLayout"
 import { TokenBird } from "@/components/app/TokenBird"
 import { TokenReceipt } from "@/components/app/TokenReceipt"
 import { isFailed } from "@/lib/is-failed"
+import { hasPaymentStatus, toPaymentStatusPath } from "@/lib/payment-status"
 import { getVisitStage } from "@/lib/visit-stage"
 import { tokenText } from "@/pages/token-text"
 import { useLanguageStore } from "@/stores/language-store"
@@ -23,6 +24,9 @@ export function TokenPage() {
 
   if (booking?.status === "HELD") {
     return <Navigate to={`/bookings/${booking.id}/details`} replace />
+  }
+  if (booking && hasPaymentStatus(booking)) {
+    return <Navigate to={toPaymentStatusPath(booking)} replace />
   }
   if (booking?.status !== "CONFIRMED" && booking?.status !== "COMPLETED") {
     return (

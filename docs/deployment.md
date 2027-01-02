@@ -16,7 +16,7 @@ Locally, settings live in `.env` files (copy `.env.example`). On a host, add the
 | `GOOGLE_CLIENT_ID` | Yes | | Google sign-in ID |
 | `GOOGLE_CLIENT_SECRET` | Yes | | Google sign-in secret. Never put it in the frontend |
 | `CORS_ORIGINS` | No | empty | Sites that call the API directly, separated by commas |
-| `UPI_BOOKING_ENABLED` | No | `false` | `true` lets patients book clinics that take UPI. Keep it off for real patients until P8 and R3 are built: nobody could confirm a paid booking |
+| `UPI_BOOKING_ENABLED` | No | `false` | `true` lets patients book clinics that take UPI. Keep it off for real patients until R3 is built: nobody could confirm a paid booking |
 | `IMAGE_STORE_UPLOAD_URL` | No | empty | Image service for payment screenshots. Empty keeps them in the database |
 | `IMAGE_STORE_KEY` | No | empty | API key of the image service |
 | `IMAGE_STORE_SECRET` | No | empty | API secret of the image service. Never put it in the frontend |

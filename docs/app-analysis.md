@@ -44,7 +44,7 @@ Admin     A2/A3 verify clinics | A4 approve UPI changes | A5/A6 complaints
 | `PAYMENT_PENDING` | R3 approve | `CONFIRMED` |
 | `PAYMENT_PENDING` | R3 reject, 1st time | `PAYMENT_REJECTED` (seat kept, one retry) |
 | `PAYMENT_PENDING` | R3 reject, 2nd time | `RELEASED` |
-| `EXPIRED` | "I have already paid" proof | `PAYMENT_PENDING` if a seat is free, else refund |
+| `EXPIRED` | "I have already paid" proof | `PAYMENT_PENDING` if a seat is free, else stays `EXPIRED` with the proof: a refund is due |
 | `CONFIRMED` | cancel / doctor completes | `CANCELLED` / `COMPLETED` |
 
 **Queue (confirmed bookings only):** `NOT_ARRIVED` > `CHECKED_IN` > `WITH_DOCTOR` > `DONE`; side paths `SKIPPED` > `RETURNED` (called after 2 more) and `NO_SHOW`.
@@ -148,7 +148,7 @@ Error shape: `{ "error": { "code": "SEAT_FULL", "message": "...", "fields": {} }
 | `GET /me` / `POST /auth/logout` | all | User, roles, language |
 | `GET /me/family` | P5 | People to choose from |
 | `POST /bookings` | P4 | Creates the 10-minute hold |
-| `GET /bookings?tab=upcoming` | P1 | Confirmed bookings from today on, the next visit first, at most 5: `{ "bookings": [] }` |
+| `GET /bookings?tab=upcoming` | P1 | From today on, the next visit first, at most 5 each: `{ "bookings": [], "payments": [] }`. `bookings` are confirmed; `payments` are UPI payments without a token: being checked, rejected, paid too late, or ended before a proof was sent |
 | `GET /bookings/:id` | P5, P9 | Booking, token, status |
 | `POST /bookings/:id/extend` | P5 | "I need more time" |
 | `PUT /bookings/:id/patient` | P5 | Saves the patient; confirms if pay at clinic, keeps the hold if UPI |
@@ -183,7 +183,9 @@ The 8 specializations are fixed values in `shared/doctors.ts`, so they need no e
   "patientForm": null, // during a hold: { "familyMemberId", "problems", "note" }, to fill in P5 again
   "upi": null, // during a hold with a patient: { "id": "name@bank", "payeeName": "Sri Sai Clinic" }
   "clinic": { "id": "c1", "name": "Sri Sai Clinic", "address": "Main Road", "area": "Hanamkonda",
-              "city": "Warangal", "latitude": 18.0072, "longitude": 79.5584 } } // "address" can be null
+              "city": "Warangal", "latitude": 18.0072, "longitude": 79.5584, "phone": null }, // "address" and "phone" can be null
+  "payment": null } // the latest proof: { "utr", "sentAt", "rejection" }. "rejection" is null,
+                    // UTR_NOT_FOUND, AMOUNT_DIFFERENT or SCREENSHOT_UNCLEAR
 
 // GET /me/family   the user comes first; "id", "age" and "phone" are null before their first booking
 { "members": [ { "id": "f1", "relation": "SELF", "name": "Anitha Reddy", "age": 34, "phone": "9876543210" } ] }
@@ -204,7 +206,7 @@ Staff paths start with `/clinics/:cid`. The server checks membership and role on
 
 | Batch | Endpoints |
 |---|---|
-| 2 UPI | `POST /bookings/:id/payment-proof` (exists: form data with `utr` and `screenshot`, answers with the booking) · `GET /clinics/:cid/payment-proofs?status=pending` · `POST .../payment-proofs/:id/approve` · `.../reject` `{reason}` |
+| 2 UPI | `POST /bookings/:id/payment-proof` (exists: form data with `utr` and `screenshot`, answers with the booking; also for the second try and a late proof) · `GET /clinics/:cid/payment-proofs?status=pending` · `POST .../payment-proofs/:id/approve` · `.../reject` `{reason}` |
 | 3 Clinic day | `GET /bookings/:id/queue` · `GET /sessions/:id/stream` (live updates) · `GET /clinics/:cid/queue?sessionId=` · `POST .../bookings/:id/check-in`, `/no-show`, `/return`, `/mark-paid`, `/cancel` · `POST .../walk-ins` · `GET .../patients?phone=` · `POST .../sessions/:id/next`, `/skip`, `/complete`, `/emergency` · `GET`/`PUT .../visits/:bookingId` |
 | 4 Clinic joins | `POST /clinics` · `GET`/`PATCH /clinics/:cid` · `POST /clinics/:cid/submit` · `GET`/`POST .../staff` · `POST .../staff/:id/resend` · `DELETE .../staff/:id` · `GET /admin/clinics?status=&q=` · `GET /admin/clinics/:id` · `POST .../verify`, `/send-back`, `/block` |
 | 5 Changes | `GET /bookings?tab=&personId=` (`tab=upcoming` exists) · `POST /bookings/:id/move`, `/cancel` · `GET /bookings/:id/refund` · `PUT .../refund/upi` · `POST .../refund/confirm`, `/dispute` · `GET /clinics/:cid/refunds` · `POST .../refunds/:id/sent` `{utr}` · `POST .../sessions/:id/close` `{reason}` |
@@ -254,7 +256,7 @@ Batch 1 is affected by #3, #4, #7 and #8.
 4. `POST /bookings`, then extend, patient and read.
 5. Replace the sample data with real calls, one page at a time.
 
-UPI doctors can be booked only with `UPI_BOOKING_ENABLED=true`. Keep it off for real patients until P8 and R3 are built.
+UPI doctors can be booked only with `UPI_BOOKING_ENABLED=true`. Keep it off for real patients until R3 is built.
 
 ---
 

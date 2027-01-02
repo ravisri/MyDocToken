@@ -15,6 +15,7 @@ import {
   specializationIds,
   specializations,
 } from "@/components/app/specializations"
+import { PaymentToday } from "@/components/app/PaymentToday"
 import { ThemeButton } from "@/components/app/ThemeButton"
 import { TokenBird } from "@/components/app/TokenBird"
 import { TokenToday } from "@/components/app/TokenToday"
@@ -33,6 +34,10 @@ export function HomePage() {
   const bookingsQuery = useUpcomingBookings()
   const bookings = bookingsQuery.data?.bookings ?? []
   const [nextBooking, ...otherBookings] = bookings
+  // Payments that did not give a token yet. This is the patient's way back to them.
+  const payments = bookingsQuery.data?.payments.map((payment) => (
+    <PaymentToday key={payment.id} booking={payment} />
+  ))
   // Wait for the answer: the search box must not move while someone types in it.
   const isLoading = !bookingsQuery.data && !isFailed(bookingsQuery)
   const resultsHeadingRef = useRef<HTMLHeadingElement>(null)
@@ -62,10 +67,14 @@ export function HomePage() {
             text={text}
             booking={nextBooking}
             otherBookings={otherBookings}
+            payments={payments}
           />
         ) : (
           <Hero text={text}>
-            {isLoading ? <LoadingForm text={text} /> : searchForm}
+            <div className="flex flex-col gap-4">
+              {payments}
+              {isLoading ? <LoadingForm text={text} /> : searchForm}
+            </div>
           </Hero>
         )}
         <div className="mx-auto flex max-w-300 flex-col gap-8 px-4 py-8 md:gap-12 md:px-6 md:pt-12 md:pb-16">
@@ -126,10 +135,12 @@ type TokenHeroProps = {
   text: HomeText
   booking: Booking
   otherBookings: Booking[]
+  /** Cards above the token. */
+  payments: ReactNode
 }
 
 /** The same coloured area for a patient who has a token. The bird shows only on desktop. */
-function TokenHero({ text, booking, otherBookings }: TokenHeroProps) {
+function TokenHero({ text, booking, otherBookings, payments }: TokenHeroProps) {
   const isToday = booking.session.date === booking.serverDate
 
   return (
@@ -137,6 +148,7 @@ function TokenHero({ text, booking, otherBookings }: TokenHeroProps) {
       <div className="mx-auto max-w-300 px-4 pt-3 pb-6 md:grid md:grid-cols-[minmax(0,45rem)_auto] md:justify-between md:gap-x-12 md:px-6 md:pt-10 md:pb-0">
         <HomePhoneHeader />
         <div className="mt-4 flex flex-col gap-4 md:mt-0 md:pb-16">
+          {payments}
           <h1 className="type-title">
             {isToday ? text.tokenToday : text.nextVisit}
           </h1>

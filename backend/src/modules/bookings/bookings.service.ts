@@ -1,10 +1,32 @@
-import { and, asc, eq, gte, sql } from "drizzle-orm"
-import type { Booking, SavePatientRequest } from "../../../../shared/bookings.js"
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  not,
+  notExists,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm"
+import { alias } from "drizzle-orm/pg-core"
+import type {
+  Booking,
+  BookingListResponse,
+  SavePatientRequest,
+} from "../../../../shared/bookings.js"
 import { db } from "../../db/client.js"
 import {
   bookings,
   clinics,
   doctors,
+  paymentProofs,
   sessions,
   users,
   type BookingRow,
@@ -18,7 +40,7 @@ import { countSeats, estimateNextVisit, getSessionStatus } from "./seats.js"
 const HOLD_MS = 10 * 60_000
 const MAX_UPCOMING = 5
 
-type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
+export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
 /**
  * Holds the next token of a session for 10 minutes and returns the booking's ID.
@@ -123,15 +145,24 @@ export async function savePatient(
   })
 }
 
+/** Finds a hold that still has time left, and keeps it unchanged until the transaction ends. */
+async function lockLiveHold(tx: Transaction, userId: string, bookingId: string) {
+  const row = await lockBooking(tx, userId, bookingId)
+  if (row.booking.status !== "HELD" || isExpired(row.booking)) {
+    throw new AppError(410, "HOLD_EXPIRED", "This seat is no longer held")
+  }
+  return row
+}
+
 /**
- * Finds a hold that still has time left, and keeps it unchanged until the transaction ends.
+ * Finds a booking of this patient, and keeps it unchanged until the transaction ends.
  * Locks the user first and the session second, like createBooking(). The session too: otherwise
  * a hold that ends at this moment could be confirmed while its seat is given to someone else.
  */
-export async function lockLiveHold(tx: Transaction, userId: string, bookingId: string) {
+export async function lockBooking(tx: Transaction, userId: string, bookingId: string) {
   await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("update")
   const [row] = await tx
-    .select({ booking: bookings, clinic: clinics })
+    .select({ booking: bookings, session: sessions, clinic: clinics })
     .from(bookings)
     .innerJoin(sessions, eq(sessions.id, bookings.sessionId))
     .innerJoin(doctors, eq(doctors.id, sessions.doctorId))
@@ -140,9 +171,6 @@ export async function lockLiveHold(tx: Transaction, userId: string, bookingId: s
     .for("update", { of: sessions })
   if (!row) throw new AppError(404, "NOT_FOUND", "This booking does not exist")
   checkOwner(row.booking, userId)
-  if (row.booking.status !== "HELD" || isExpired(row.booking)) {
-    throw new AppError(410, "HOLD_EXPIRED", "This seat is no longer held")
-  }
   return row
 }
 
@@ -154,40 +182,120 @@ export async function getBooking(userId: string, bookingId: string): Promise<Boo
   return toBooking(row)
 }
 
-/**
- * Confirmed bookings from today on, the next visit first. A session that ended today comes
- * last but stays in the list, because doctors often finish late.
- */
-export async function getUpcomingBookings(userId: string): Promise<Booking[]> {
-  const now = getIndiaNow()
-  const hasEnded = sql`(${sessions.date} = ${now.date} and ${sessions.endTime} <= ${now.time})`
-  const rows = await selectBookings()
-    .where(
-      and(
-        eq(bookings.userId, userId),
-        eq(bookings.status, "CONFIRMED"),
-        gte(sessions.date, now.date)
+/** What Home shows: the confirmed bookings, and the payments that did not give a token yet. */
+export async function getUpcomingBookings(userId: string): Promise<BookingListResponse> {
+  const [confirmed, payments] = await Promise.all([
+    findUpcoming(userId, eq(bookings.status, "CONFIRMED")),
+    findUpcoming(
+      userId,
+      or(
+        inArray(bookings.status, ["PAYMENT_PENDING", "PAYMENT_REJECTED"]),
+        // Paid too late, and no seat was free.
+        and(eq(bookings.status, "EXPIRED"), isNotNull(latestProof.utr)),
+        and(isUnpaidAndOver(), not(hasEnded()), isLastTry(userId))
       )
+    ),
+  ])
+  return { bookings: confirmed, payments }
+}
+
+/**
+ * Bookings from today on, the next visit first. A session that ended today comes last but
+ * stays in the list, because doctors often finish late.
+ */
+async function findUpcoming(userId: string, condition: SQL | undefined): Promise<Booking[]> {
+  const rows = await selectBookings()
+    .where(and(eq(bookings.userId, userId), gte(sessions.date, getIndiaNow().date), condition))
+    .orderBy(
+      // Last, so the limit never hides a payment that the clinic has.
+      asc(isUnpaidAndOver()),
+      asc(hasEnded()),
+      asc(sessions.date),
+      asc(sessions.startTime),
+      asc(bookings.tokenNumber)
     )
-    .orderBy(asc(hasEnded), asc(sessions.date), asc(sessions.startTime), asc(bookings.tokenNumber))
     .limit(MAX_UPCOMING)
   return rows.map(toBooking)
 }
 
+/** For a session from today on: it is over. */
+function hasEnded(): SQL {
+  const now = getIndiaNow()
+  return sql`(${sessions.date} = ${now.date} and ${sessions.endTime} <= ${now.time})`
+}
+
+/**
+ * The time ended while the patient was paying, and no proof came. They may have paid after all.
+ * The same rule as hasPaymentStatus() in the frontend.
+ */
+function isUnpaidAndOver(): SQL {
+  return sql`(${and(
+    or(
+      eq(bookings.status, "EXPIRED"),
+      and(eq(bookings.status, "HELD"), lte(bookings.holdExpiresAt, new Date()))
+    ),
+    eq(clinics.paymentMode, "UPI"),
+    isNotNull(bookings.patientName),
+    isNull(latestProof.utr)
+  )})`
+}
+
+/** The patient did not come as far as paying again for the same session. */
+function isLastTry(userId: string): SQL {
+  const later = alias(bookings, "later")
+  return notExists(
+    db
+      .select({ id: later.id })
+      .from(later)
+      .where(
+        and(
+          eq(later.userId, userId),
+          eq(later.sessionId, bookings.sessionId),
+          gt(later.tokenNumber, bookings.tokenNumber),
+          isNotNull(later.patientName)
+        )
+      )
+  )
+}
+
+/** A patient can send a proof twice, and only the last one counts. */
+const latestProof = db
+  .select({
+    utr: paymentProofs.utr,
+    createdAt: paymentProofs.createdAt,
+    rejection: paymentProofs.rejection,
+  })
+  .from(paymentProofs)
+  .where(eq(paymentProofs.bookingId, bookings.id))
+  .orderBy(desc(paymentProofs.createdAt))
+  .limit(1)
+  .as("latest_proof")
+
 /** Bookings with everything that toBooking() needs. */
 function selectBookings() {
   return db
-    .select({ booking: bookings, session: sessions, doctor: doctors, clinic: clinics })
+    .select({
+      booking: bookings,
+      session: sessions,
+      doctor: doctors,
+      clinic: clinics,
+      proof: {
+        utr: latestProof.utr,
+        createdAt: latestProof.createdAt,
+        rejection: latestProof.rejection,
+      },
+    })
     .from(bookings)
     .innerJoin(sessions, eq(sessions.id, bookings.sessionId))
     .innerJoin(doctors, eq(doctors.id, sessions.doctorId))
     .innerJoin(clinics, eq(clinics.id, doctors.clinicId))
+    .leftJoinLateral(latestProof, sql`true`)
 }
 
 type BookingDetails = Awaited<ReturnType<typeof selectBookings>>[number]
 
 /** What the patient may see. After the hold, the problem and note are for the clinic only. */
-function toBooking({ booking, session, doctor, clinic }: BookingDetails): Booking {
+function toBooking({ booking, session, doctor, clinic, proof }: BookingDetails): Booking {
   const patient = getPatient(booking)
   // The patient has given their details, and can still change them or pay.
   const isEditable = patient !== null && booking.status === "HELD" && !isExpired(booking)
@@ -198,7 +306,7 @@ function toBooking({ booking, session, doctor, clinic }: BookingDetails): Bookin
     token: booking.tokenNumber,
     estimatedAt: booking.estimatedAt.toISOString(),
     holdExpiresAt: booking.holdExpiresAt?.toISOString() ?? null,
-    canExtend: booking.status === "HELD" && !booking.holdExtendedAt,
+    canExtend: booking.status === "HELD" && !isExpired(booking) && !booking.holdExtendedAt,
     serverNow: new Date().toISOString(),
     serverDate: getIndiaNow().date,
     fee: booking.fee,
@@ -219,6 +327,7 @@ function toBooking({ booking, session, doctor, clinic }: BookingDetails): Bookin
       city: clinic.city,
       latitude: clinic.latitude,
       longitude: clinic.longitude,
+      phone: clinic.phone,
     },
     patient,
     patientForm: isEditable
@@ -231,6 +340,10 @@ function toBooking({ booking, session, doctor, clinic }: BookingDetails): Bookin
     upi:
       isEditable && clinic.paymentMode === "UPI" && clinic.upiId !== null
         ? { id: clinic.upiId, payeeName: clinic.name }
+        : null,
+    payment:
+      proof?.utr != null && proof.createdAt !== null
+        ? { utr: proof.utr, sentAt: proof.createdAt.toISOString(), rejection: proof.rejection }
         : null,
   }
 }
@@ -246,6 +359,7 @@ function checkOwner(booking: BookingRow, userId: string): void {
   }
 }
 
-function isExpired({ holdExpiresAt }: { holdExpiresAt: Date | null }): boolean {
+/** The 10 minutes are over. Says nothing about a booking that is not held any more. */
+export function isExpired({ holdExpiresAt }: { holdExpiresAt: Date | null }): boolean {
   return holdExpiresAt !== null && holdExpiresAt.getTime() <= Date.now()
 }

@@ -14,6 +14,7 @@ What exists today. Read this first, then open only the files you need. Update it
 | P5 Patient details | Done | `frontend/src/pages/PatientDetailsPage.tsx`, `patient-details-text.ts`. Decisions: `docs/pages/P5.md` |
 | P6 Pay by UPI | Done, off by default | `frontend/src/pages/PaymentPage.tsx`, `payment-text.ts`. Needs `UPI_BOOKING_ENABLED`. Decisions: `docs/pages/P6.md` |
 | P7 Send proof | Done, off by default | `frontend/src/pages/PaymentProofPage.tsx`, `payment-proof-text.ts`. Needs `UPI_BOOKING_ENABLED`. Decisions: `docs/pages/P7.md` |
+| P8 Payment status | Done, off by default | `frontend/src/pages/PaymentStatusPage.tsx`, `payment-status-text.ts`. Needs `UPI_BOOKING_ENABLED`. Decisions: `docs/pages/P8.md` |
 | P9 Token | Done | `frontend/src/pages/TokenPage.tsx`, `token-text.ts`. Decisions: `docs/pages/P9.md` |
 
 Not listed means not built. New routes go in `frontend/src/router.tsx`, inside `RequireSignIn` unless public.
@@ -29,16 +30,19 @@ Not listed means not built. New routes go in `frontend/src/router.tsx`, inside `
 - `FieldErrorText`: icon and words of a field's problem; used by `FormField` and `ScreenshotPicker`
 - `DoctorCard`: one doctor in a list, links to P3; `showClinic` adds the clinic name; text in `doctor-card-text`
 - P3's cards: `SeatsCard`, `TimingsCard`, `ClinicCard`, `ReviewsCard`, `BookToken`; `ProfileCard` is the box around them, and also exports `CardError`
-- Booking pages: `BookingHeader` (back, step and title), `DayPicker`, `SessionPicker`, `TokenTicket`, `BookingSummary`, `HoldTimer` (shows the 10-minute countdown), `MoreTimeButton` ("I need more time"; words in `hold-text`), `BookingTicket` (token of a saved booking), `BookingMessage` (whole page for loading, payment being checked, released, cancelled, not found or failed; text in `booking-message-text`)
+- Booking pages: `BookingHeader` (back, step and title), `DayPicker`, `SessionPicker`, `TokenTicket`, `BookingSummary`, `HoldTimer` (shows the 10-minute countdown), `MoreTimeButton` ("I need more time"; words in `hold-text`), `BookingTicket` (token of a saved booking), `BookingMessage` (whole page for loading, released, cancelled, not found or failed; text in `booking-message-text`)
 - P5's form: `PersonPicker`, `ProblemPicker`
 - P6's parts: `UpiPayment` (payment card), `UpiQrCode`, `CopyButton`
 - P7's parts: `PaymentProofForm` (UTR and screenshot, without the timer), `UtrInput` (groups of four digits), `UtrExample`, `ScreenshotPicker`, `SeatSafeCard`
-- `StepList`: steps joined by a line; used by P6 and P9
+- P8's parts: `StatusChip` (Pending, Rejected, Expired), `SentPayment`, `CallClinicCard`
+- `StepList`: steps joined by a line; used by P6, P8 and P9
+- `DetailRows`: labels with values; used by `BookingDetails`, `BookingSummary` and `SentPayment`
 - P9's parts: `TokenReceipt` (large ticket), `NextSteps`, `BookingDetails` (rows, Save and Share)
 - `DirectionsLink`: opens the clinic in a map; used by P3 and P9; text in `directions-link-text`
 - `LoadingActionBar`: grey place of the phone action bar; used by P3 and the booking pages
 - `NearYouToday`: P1's doctor list
 - `TokenToday`: P1's ticket with the next booking, and links to the others
+- `PaymentToday`: P1's card for a UPI payment without a token yet, links to P8
 - `MessageCard` (empty and error), `LoadingCards`: shown in place of a doctor list
 - `SpecializationFilter`: choose one type of doctor; pills on phone, list with counts on desktop
 - `AreaSearchForm`: area box and "use my location"; saves to the location store; used by P1 and P2; on P1 "See doctors" opens P2 and "Use my location" stays on P1; text in `area-search-text`
@@ -51,7 +55,7 @@ Not listed means not built. New routes go in `frontend/src/router.tsx`, inside `
 
 `stores/`: `language-store` (en/te), `location-store` (area or coordinates, never both), `payment-store` (booking whose UPI app was opened, for this browser tab)
 
-`lib/`: `api-client` (`apiGet`, `apiPost`, `apiPostForm`, `apiPut`, `ApiError`), `doctor-list-path` (builds and reads P2's URL filters), `is-failed`, `is-same-area`, `format-session` (times, days and weekdays in both languages), `availability` (next open session, today's sessions), `booking-choice` (P4's day and session in the URL; `toSessionPath` goes back to it), `booking-rows` (date, session and fee for `BookingSummary`; `formatFee`, `formatSession`), `phone` (clean, check and show mobile numbers), `use-hold-time-left` (counts down with the server's clock), `use-hold` (that countdown with "I need more time"; use this one on booking pages), `utr` (clean and show UTR numbers), `upi-link` (opens a UPI app with the amount filled in), `doctor-link-state` (what a card passes to P3), `get-initial`, `get-first-name`, `token-details` (words on P9's ticket, picture and message), `token-image` (saves the PNG), `share-booking`, `visit-stage` (before, during or after the visit, by the server's clock), `get-position`, `safe-next-path`, `query-client`, `env`
+`lib/`: `api-client` (`apiGet`, `apiPost`, `apiPostForm`, `apiPut`, `ApiError`), `doctor-list-path` (builds and reads P2's URL filters), `is-failed`, `is-same-area`, `format-session` (times, days and weekdays in both languages), `availability` (next open session, today's sessions), `booking-choice` (P4's day and session in the URL; `toSessionPath` goes back to it), `booking-rows` (date, session and fee for `BookingSummary`; `formatFee`, `formatSession`), `phone` (clean, check and show mobile numbers), `use-hold-time-left` (counts down with the server's clock), `use-hold` (that countdown with "I need more time"; use this one on booking pages), `utr` (clean and show UTR numbers), `payment-status` (which bookings belong on P8, and who can send a proof again), `upi-link` (opens a UPI app with the amount filled in), `doctor-link-state` (what a card passes to P3), `get-initial`, `get-first-name`, `token-details` (words on P9's ticket, picture and message), `token-image` (saves the PNG), `share-booking`, `visit-stage` (before, during or after the visit, by the server's clock), `get-position`, `safe-next-path`, `query-client`, `env`
 
 `index.css`: colours, sizes and `type-*` text classes. Each page keeps its English and Telugu words in `pages/<name>-text.ts`.
 
@@ -60,8 +64,8 @@ Not listed means not built. New routes go in `frontend/src/router.tsx`, inside `
 - `app.ts`: registers the routes under `/api/v1`
 - `modules/auth/`: `POST /auth/google`, `POST /auth/logout`, `GET /me`; `requireUser(req)` in `session.ts`
 - `modules/doctors/`: `GET /areas`, `GET /doctors` (`area`, `lat`, `lng`, `spec`, `today`, `sort`, `page`, `limit`); for P3, in `doctor-profile.service.ts`: `GET /doctors/:id`, `/doctors/:id/availability` (`from`, `days`), `/doctors/:id/feedback` (`page`, `limit`)
-- `modules/bookings/`: `POST /bookings` (holds a seat), `GET /bookings?tab=upcoming` (confirmed, from today on), `GET /bookings/:id`, `PUT /bookings/:id/patient` (confirms, or keeps the hold for UPI), `POST /bookings/:id/extend`; `online-booking.ts` decides if a clinic can be booked online; `seats.ts` is the only place for seat counts, the 30-minute cut-off and the time estimate
-- `modules/payments/`: `POST /bookings/:id/payment-proof`; `screenshot-image.ts` turns pictures into WebP; `screenshot-store.ts` is the only place that saves them, in the database or an image service
+- `modules/bookings/`: `POST /bookings` (holds a seat), `GET /bookings?tab=upcoming` (confirmed, and payments without a token; from today on), `GET /bookings/:id`, `PUT /bookings/:id/patient` (confirms, or keeps the hold for UPI), `POST /bookings/:id/extend`; `online-booking.ts` decides if a clinic can be booked online; `seats.ts` is the only place for seat counts, the 30-minute cut-off and the time estimate
+- `modules/payments/`: `POST /bookings/:id/payment-proof` (first, second and late proofs; gives a late one a seat if one is free); `screenshot-image.ts` turns pictures into WebP; `screenshot-store.ts` is the only place that saves them, in the database or an image service
 - `modules/family/`: `GET /me/family`; `saveFamilyMember` is used when a booking is confirmed
 - `modules/health/`: `GET /health`, `GET /health/live`
 - `lib/`: `app-error` (`AppError`), `india-time` (`getIndiaNow`, `addDays`, `toIndiaDate`)
