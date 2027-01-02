@@ -80,6 +80,38 @@ export const clinics = pgTable("clinics", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 })
 
+/**
+ * A clinic its owner has started to add (O1), one per person. Apart from clinics, which need a fee
+ * and a position, so that patients can never find an unfinished one.
+ */
+export const clinicDrafts = pgTable(
+  "clinic_drafts",
+  {
+    userId: uuid("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    isOwnerDoctor: boolean("is_owner_doctor").notNull(),
+    // Without "Dr."
+    doctorName: text("doctor_name").notNull(),
+    // Street, without the area and city.
+    address: text("address").notNull(),
+    area: text("area").notNull(),
+    city: text("city").notNull(),
+    // Both or none.
+    latitude: doublePrecision("latitude"),
+    longitude: doublePrecision("longitude"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check(
+      "clinic_drafts_location_check",
+      sql`(${table.latitude} is null) = (${table.longitude} is null)`
+    ),
+  ]
+)
+
 /** Who works at which clinic. Until O7 exists, db/add-staff.ts adds them. */
 export const clinicMembers = pgTable(
   "clinic_members",

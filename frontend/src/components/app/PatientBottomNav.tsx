@@ -13,7 +13,7 @@ const navItems = [
 
 type PatientBottomNavProps = {
   /** The menu item to highlight. */
-  section: (typeof navItems)[number]["key"]
+  section?: (typeof navItems)[number]["key"]
 }
 
 /** Main menu on phones. It stays at the bottom while the page scrolls. */

@@ -134,3 +134,29 @@ export function useDoctorFeedback(doctorId: string) {
 function getDoctorPath(doctorId: string) {
   return `/doctors/${encodeURIComponent(doctorId)}`
 }
+
+/** Further away, it is probably another area. */
+const SAME_AREA_KM = 2
+
+/**
+ * Area and town of the closest clinic we know, for a new clinic beside it. null when there is none
+ * nearby, or it cannot be found: the owner types them then.
+ */
+export async function findAreaNear({
+  latitude,
+  longitude,
+}: {
+  latitude: number
+  longitude: number
+}): Promise<DoctorListResponse["nearestArea"]> {
+  try {
+    const { doctors, nearestArea } = await apiGet<DoctorListResponse>(
+      "/doctors",
+      { params: { lat: latitude, lng: longitude, sort: "nearest", limit: 1 } }
+    )
+    const distance = doctors[0]?.distanceKm ?? null
+    return distance !== null && distance <= SAME_AREA_KM ? nearestArea : null
+  } catch {
+    return null
+  }
+}
