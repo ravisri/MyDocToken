@@ -1,24 +1,18 @@
-import { useEffect, useRef } from "react"
-import { cn } from "cn"
-import { ArrowRight, Check } from "lucide-react"
-import { Link } from "react-router-dom"
-
-import { AppButton, appButtonSizes } from "@/components/app/AppButton"
-import { buttonVariants } from "@/components/ui/button"
-import { CLINIC_SETUP_PATH } from "@/lib/clinic-setup"
-import type { StartClinicText } from "@/pages/start-clinic-text"
+import { useEffect, useRef, type ReactNode } from "react"
+import { Check } from "lucide-react"
 
 type ClinicSavedProps = {
-  clinicName: string
-  text: StartClinicText
-  onChange: () => void
+  title: string
+  detail: string
+  /** What the owner can do next. */
+  children: ReactNode
 }
 
-/** Takes the place of the form after saving. */
-export function ClinicSaved({ clinicName, text, onChange }: ClinicSavedProps) {
+/** Takes the place of the form on O1 and O2, when that step is done. */
+export function ClinicSaved({ title, detail, children }: ClinicSavedProps) {
   const headingRef = useRef<HTMLHeadingElement>(null)
 
-  // The save button is gone. Moving the focus here also reads the news out, and scrolls to it.
+  // The button that was pressed is gone. Moving the focus here also reads the news out, and scrolls to it.
   useEffect(() => headingRef.current?.focus(), [])
 
   return (
@@ -32,20 +26,11 @@ export function ClinicSaved({ clinicName, text, onChange }: ClinicSavedProps) {
           tabIndex={-1}
           className="scroll-mt-24 type-heading wrap-anywhere outline-none"
         >
-          {text.saved(clinicName)}
+          {title}
         </h2>
-        <p className="type-body">{text.savedDetail}</p>
+        <p className="type-body">{detail}</p>
       </div>
-      <Link
-        to={CLINIC_SETUP_PATH}
-        className={cn(buttonVariants(), appButtonSizes.default)}
-      >
-        {text.completeProfile}
-        <ArrowRight className="size-5" aria-hidden />
-      </Link>
-      <AppButton variant="ghost" onClick={onChange} className="text-primary">
-        {text.change}
-      </AppButton>
+      {children}
     </section>
   )
 }

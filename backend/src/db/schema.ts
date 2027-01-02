@@ -19,6 +19,8 @@ import {
   uuid,
 } from "drizzle-orm/pg-core"
 
+const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" })
+
 /** Everyone who has signed in: patients, doctors and clinic staff. */
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -80,9 +82,12 @@ export const clinics = pgTable("clinics", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 })
 
+// Keep the same as MedicalCouncil in shared/clinic-profile.ts.
+export const medicalCouncilEnum = pgEnum("medical_council", ["TELANGANA", "ANDHRA_PRADESH", "OTHER"])
+
 /**
- * A clinic its owner has started to add (O1), one per person. Apart from clinics, which need a fee
- * and a position, so that patients can never find an unfinished one.
+ * A clinic its owner has started to add (O1 and O2), one per person. Apart from clinics, so that
+ * patients can never find one that our admin has not checked.
  */
 export const clinicDrafts = pgTable(
   "clinic_drafts",
@@ -101,6 +106,28 @@ export const clinicDrafts = pgTable(
     // Both or none.
     latitude: doublePrecision("latitude"),
     longitude: doublePrecision("longitude"),
+    // From here on O2, which can be saved unfinished. All empty before its first save.
+    registrationNumber: text("registration_number"),
+    medicalCouncil: medicalCouncilEnum("medical_council"),
+    specialization: specializationEnum("specialization"),
+    // 10 digits, without +91
+    phone: text("phone"),
+    // 0 is Sunday.
+    weekdays: integer("weekdays").array(),
+    isMorningOpen: boolean("is_morning_open"),
+    morningStart: time("morning_start"),
+    morningEnd: time("morning_end"),
+    morningTokens: integer("morning_tokens"),
+    isEveningOpen: boolean("is_evening_open"),
+    eveningStart: time("evening_start"),
+    eveningEnd: time("evening_end"),
+    eveningTokens: integer("evening_tokens"),
+    // Whole rupees
+    fee: integer("fee"),
+    paymentMode: paymentModeEnum("payment_mode"),
+    upiId: text("upi_id"),
+    // When the owner sent it for checking. Any change empties it.
+    sentAt: timestamp("sent_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -111,6 +138,19 @@ export const clinicDrafts = pgTable(
     ),
   ]
 )
+
+/** The doctor's registration certificate of a draft. Private: never send one without a check. */
+export const clinicCertificates = pgTable("clinic_certificates", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => clinicDrafts.userId, { onDelete: "cascade" }),
+  // As on the owner's phone.
+  name: text("name").notNull(),
+  // "image/webp" or "application/pdf"
+  type: text("type").notNull(),
+  data: bytea("data").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+})
 
 /** Who works at which clinic. Until O7 exists, db/add-staff.ts adds them. */
 export const clinicMembers = pgTable(
@@ -438,8 +478,6 @@ export const paymentProofs = pgTable(
     check("payment_proofs_utr_check", sql`${table.utr} ~ '^[0-9]{12}$'`),
   ]
 )
-
-const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" })
 
 /** Pictures of payments (WebP), when no image service is set. Private: never send one without a check. */
 export const paymentScreenshots = pgTable("payment_screenshots", {

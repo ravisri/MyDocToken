@@ -51,6 +51,8 @@ const en = {
   saving: "Saving…",
   saveFailed: "Not saved. Check your internet and try again.",
   leaveUnsaved: "Your changes are not saved. Leave this page?",
+  changeRestarts:
+    "Your clinic is being checked. After a change, send it again on the next page.",
 
   saved: (clinic: string) => `${clinic} is saved`,
   savedDetail: "It is a draft now. Only you can see it.",
@@ -123,6 +125,7 @@ const te: StartClinicText = {
   saving: "సేవ్ అవుతోంది…",
   saveFailed: "సేవ్ కాలేదు. ఇంటర్నెట్ చూసుకుని మళ్లీ ప్రయత్నించండి.",
   leaveUnsaved: "మీ మార్పులు సేవ్ కాలేదు. ఈ పేజీ నుంచి వెళ్లాలా?",
+  changeRestarts: "మీ క్లినిక్‌ను పరిశీలిస్తున్నాము. మార్చిన తర్వాత, తర్వాతి పేజీలో మళ్లీ పంపండి.",
 
   saved: (clinic) => `${clinic} సేవ్ అయింది`,
   savedDetail: "ఇది ఇప్పుడు డ్రాఫ్ట్. మీరు మాత్రమే చూడగలరు.",

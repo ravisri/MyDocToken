@@ -47,9 +47,16 @@ export function formatTimeRange(
     : `${from.time} ${from.period}–${to.time} ${to.period}`
 }
 
-/** "17:00" becomes "5 pm", or "సాయంత్రం 5" in Telugu. */
-export function formatTime(value: string, language: Language): string {
-  const { time, period } = toClockTime(value)
+/**
+ * "17:00" becomes "5 pm", or "సాయంత్రం 5" in Telugu.
+ * Use withMinutes: true for "5:00 pm", where times stand in a list.
+ */
+export function formatTime(
+  value: string,
+  language: Language,
+  { withMinutes = false } = {}
+): string {
+  const { time, period } = toClockTime(value, withMinutes)
   return language === "te"
     ? `${getTeluguDayPart(value)} ${time}`
     : `${time} ${period}`
@@ -212,9 +219,10 @@ function getWeekdayName(day: number, language: Language) {
 }
 
 /** "17:30" becomes { time: "5:30", period: "pm" } */
-function toClockTime(value: string) {
+function toClockTime(value: string, withMinutes = false) {
   const [hour = 0, minute = 0] = value.split(":").map(Number)
-  const minutes = minute === 0 ? "" : `:${String(minute).padStart(2, "0")}`
+  const minutes =
+    minute === 0 && !withMinutes ? "" : `:${String(minute).padStart(2, "0")}`
   return {
     time: `${hour % 12 || 12}${minutes}`,
     period: hour < 12 ? "am" : "pm",

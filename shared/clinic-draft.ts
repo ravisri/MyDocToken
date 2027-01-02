@@ -1,3 +1,5 @@
+import type { ClinicProfile } from "./clinic-profile.js"
+
 /** Longest text in each box of O1. */
 export const CLINIC_DRAFT_LIMITS = {
   name: 80,
@@ -7,7 +9,7 @@ export const CLINIC_DRAFT_LIMITS = {
   city: 60,
 } as const
 
-/** What an owner typed on O1. Only they can see it, until the clinic is sent for checking (O2). */
+/** What an owner typed on O1. Only they can see it. It becomes a clinic when our admin has checked it (A3). */
 export type ClinicDraft = {
   name: string
   /** The owner is also the doctor. */
@@ -25,8 +27,28 @@ export type ClinicDraft = {
 /** PUT /me/clinic-draft. Creates the draft or replaces it, and answers with it. */
 export type SaveClinicDraftRequest = ClinicDraft
 
-/** GET /me/clinic-draft. null when the user has not started one. */
-export type ClinicDraftResponse = { draft: ClinicDraft | null }
+/**
+ * PUT /me/clinic-draft/profile saves what is filled in so far. POST /me/clinic-draft/send saves it
+ * too, and sends the clinic for checking if nothing is missing.
+ */
+export type SaveClinicProfileRequest = {
+  profile: ClinicProfile
+  location: ClinicDraft["location"]
+}
+
+/** GET /me/clinic-draft, and the answer of every request that changes it. */
+export type ClinicDraftResponse = {
+  /** null when the user has not started one. Then the other values are empty too. */
+  draft: ClinicDraft | null
+  /** null before the first save on O2. */
+  profile: ClinicProfile | null
+  /** The doctor's registration certificate, without the file itself. */
+  certificate: { name: string } | null
+  /** When it was sent for checking. Any change after that makes it null again. */
+  sentAt: string | null
+  /** Patients can pay this clinic by UPI. Otherwise O2 does not offer it. */
+  canUseUpi: boolean
+}
 
 /** "Dr. Imran Khan" becomes "Imran Khan". */
 export function removeDoctorTitle(name: string): string {

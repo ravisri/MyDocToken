@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from "react"
 import type { ClinicDraft } from "@shared/clinic-draft"
+import { cn } from "cn"
 import {
   ArrowRight,
   CalendarCheck,
@@ -10,10 +11,11 @@ import {
   ShieldCheck,
   Smartphone,
 } from "lucide-react"
+import { Link } from "react-router-dom"
 
 import { useCurrentUser } from "@/api/auth"
 import { useClinicDraft, useSaveClinicDraft } from "@/api/clinic-draft"
-import { AppButton } from "@/components/app/AppButton"
+import { AppButton, appButtonSizes } from "@/components/app/AppButton"
 import { ClinicSaved } from "@/components/app/ClinicSaved"
 import { ClinicSetupHeader } from "@/components/app/ClinicSetupHeader"
 import { LoadingActionBar } from "@/components/app/LoadingActionBar"
@@ -21,8 +23,9 @@ import { MessageCard } from "@/components/app/MessageCard"
 import { PatientLayout } from "@/components/app/PatientLayout"
 import { StartClinicForm } from "@/components/app/StartClinicForm"
 import { StepList } from "@/components/app/StepList"
+import { buttonVariants } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { getNewDraft, isSameDraft } from "@/lib/clinic-setup"
+import { CLINIC_SETUP_PATH, getNewDraft, isSameDraft } from "@/lib/clinic-setup"
 import { isFailed } from "@/lib/is-failed"
 import { useUnsavedWarning } from "@/lib/use-unsaved-warning"
 import {
@@ -61,6 +64,7 @@ export function StartClinicPage() {
   return (
     <DraftEditor
       savedDraft={query.data.draft}
+      isSent={query.data.sentAt !== null}
       userName={user.name}
       text={text}
     />
@@ -70,12 +74,14 @@ export function StartClinicPage() {
 type DraftEditorProps = {
   /** null before the first save. */
   savedDraft: ClinicDraft | null
+  /** Our admin is checking it. */
+  isSent: boolean
   userName: string
   text: StartClinicText
 }
 
 /** Opens when the saved draft is known, so that loading never replaces what someone types. */
-function DraftEditor({ savedDraft, userName, text }: DraftEditorProps) {
+function DraftEditor({ savedDraft, isSent, userName, text }: DraftEditorProps) {
   const formId = useId()
   const save = useSaveClinicDraft()
   // What the form would show without any typing.
@@ -106,11 +112,22 @@ function DraftEditor({ savedDraft, userName, text }: DraftEditorProps) {
   if (isSaved) {
     return (
       <PageFrame text={text}>
-        <ClinicSaved
-          clinicName={draft.name}
-          text={text}
-          onChange={() => setIsSaved(false)}
-        />
+        <ClinicSaved title={text.saved(draft.name)} detail={text.savedDetail}>
+          <Link
+            to={CLINIC_SETUP_PATH}
+            className={cn(buttonVariants(), appButtonSizes.default)}
+          >
+            {text.completeProfile}
+            <ArrowRight className="size-5" aria-hidden />
+          </Link>
+          <AppButton
+            variant="ghost"
+            onClick={() => setIsSaved(false)}
+            className="text-primary"
+          >
+            {text.change}
+          </AppButton>
+        </ClinicSaved>
       </PageFrame>
     )
   }
@@ -133,6 +150,11 @@ function DraftEditor({ savedDraft, userName, text }: DraftEditorProps) {
         {save.isPending ? text.saving : text.save}
         <ArrowRight className="size-5" aria-hidden />
       </AppButton>
+      {isSent && (
+        <p className="type-caption text-muted-foreground">
+          {text.changeRestarts}
+        </p>
+      )}
     </div>
   )
 
