@@ -38,6 +38,8 @@ const envSchema = z.object({
   GOOGLE_CLIENT_SECRET: requiredText,
   CORS_ORIGINS: originList,
   UPI_BOOKING_ENABLED: z.enum(["true", "false"]).default("false").transform((text) => text === "true"),
+  DEV_SIGN_IN_ENABLED: z.enum(["true", "false"]).default("false").transform((text) => text === "true"),
+  NODE_ENV: z.string().optional(),
   IMAGE_STORE_UPLOAD_URL: z
     .url({ protocol: /^https?$/ })
     .regex(/\/upload$/, "must end with /upload (see docs/deployment.md)")
@@ -46,6 +48,14 @@ const envSchema = z.object({
   IMAGE_STORE_SECRET: z.string().optional(),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
 }).superRefine((settings, context) => {
+  if (settings.DEV_SIGN_IN_ENABLED && settings.NODE_ENV === "production") {
+    context.addIssue({
+      code: "custom",
+      path: ["DEV_SIGN_IN_ENABLED"],
+      message: "must be off in production. It lets anyone sign in without Google",
+    })
+  }
+
   const names = ["IMAGE_STORE_UPLOAD_URL", "IMAGE_STORE_KEY", "IMAGE_STORE_SECRET"] as const
   const missing = names.filter((name) => settings[name] === undefined)
   if (missing.length === names.length) return

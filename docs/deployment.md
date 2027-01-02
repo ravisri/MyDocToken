@@ -17,6 +17,8 @@ Locally, settings live in `.env` files (copy `.env.example`). On a host, add the
 | `GOOGLE_CLIENT_SECRET` | Yes | | Google sign-in secret. Never put it in the frontend |
 | `CORS_ORIGINS` | No | empty | Sites that call the API directly, separated by commas |
 | `UPI_BOOKING_ENABLED` | No | `false` | `true` lets patients book clinics that take UPI. Turn it on only when each UPI clinic has staff (see "Clinic staff"): otherwise nobody can confirm a paid booking |
+| `DEV_SIGN_IN_ENABLED` | No | `false` | Development only. `true` lets anyone sign in as a sample person without Google (see "Sample data"). The server does not start with it when `NODE_ENV` is `production` |
+| `NODE_ENV` | No | empty | Set it to `production` on a live host |
 | `IMAGE_STORE_UPLOAD_URL` | No | empty | Image service for payment screenshots. Empty keeps them in the database |
 | `IMAGE_STORE_KEY` | No | empty | API key of the image service |
 | `IMAGE_STORE_SECRET` | No | empty | API secret of the image service. Never put it in the frontend |
@@ -77,9 +79,22 @@ Use `/api/v1/health` yourself to confirm the database is connected. Do not give 
 
 ## Sample data
 
-`cd backend && npm run db:seed` adds sample clinics, doctors, reviews, two weeks of sessions and some bookings for today. Run `npm run db:migrate` first. Run the seed again when its dates run out.
+`cd backend && npm run db:seed` adds sample clinics, doctors, accounts, reviews, two weeks of sessions and some bookings for today. Run `npm run db:migrate` first. Run the seed again when its dates run out.
 
 Use it only on a development database. It stops if it finds a clinic it did not add itself, but an empty live database would still get the sample doctors.
+
+### Sample accounts
+
+They have no passwords. Set `DEV_SIGN_IN_ENABLED=true` in `backend/.env`, run the seed, and start the frontend with `npm run dev`. The sign-in page then has a button for each role. Production builds of the frontend never show them.
+
+| Role | Name | Email | Opens after sign-in |
+|---|---|---|---|
+| Patient | Sample Patient | patient@example.com | Home |
+| Receptionist | Sample Receptionist | receptionist@example.com | Payment checks |
+| Doctor | Dr. Imran Khan | doctor@example.com | Home, until the doctor pages are built |
+| Clinic owner | Sample Owner | owner@example.com | Payment checks, until the owner pages are built |
+
+The staff work at Little Stars Clinic, which has payments to check. A super admin account comes with the first admin page (A2): that role does not exist yet.
 
 ## Change the database
 

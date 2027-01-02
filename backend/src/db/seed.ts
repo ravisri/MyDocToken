@@ -1,20 +1,23 @@
 /**
- * Adds sample clinics, doctors, reviews, two weeks of sessions and some bookings for today.
+ * Adds sample clinics, doctors, accounts for each role, reviews, two weeks of sessions and some bookings for today.
  * Development only.
  * Run it again when the dates run out: existing rows stay as they are.
  */
 import { and, eq, inArray, notExists, notInArray, sql } from "drizzle-orm"
 import sharp from "sharp"
 import { addDays, getIndiaNow, toIndiaDate } from "../lib/india-time.js"
+import { sampleAccounts } from "../modules/auth/sample-accounts.js"
 import { closeDatabase, db } from "./client.js"
 import {
   bookings,
+  clinicMembers,
   clinics,
   doctors,
   feedback,
   paymentProofs,
   paymentScreenshots,
   sessions,
+  users,
 } from "./schema.js"
 
 const DAYS = 14
@@ -143,6 +146,27 @@ async function seed() {
           specialization,
           fee,
         }))
+      )
+      .onConflictDoNothing()
+    await tx
+      .insert(users)
+      .values(
+        sampleAccounts.map(({ id, key, name, email }) => ({
+          id,
+          // Google's own IDs are numbers, so this never matches a real person.
+          googleId: `sample:${key}`,
+          name,
+          email,
+        }))
+      )
+      .onConflictDoNothing()
+    // All at clinic 2, which has payments to check.
+    await tx
+      .insert(clinicMembers)
+      .values(
+        sampleAccounts.flatMap(({ id, role }) =>
+          role ? [{ userId: id, clinicId: clinicId(2), role }] : []
+        )
       )
       .onConflictDoNothing()
     await tx.insert(sessions).values(sampleSessions).onConflictDoNothing()

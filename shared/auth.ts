@@ -4,10 +4,25 @@ export type GoogleSignInRequest = {
   code: string
 }
 
+export type SampleAccountKey = "patient" | "receptionist" | "doctor" | "owner"
+
+/** Development only. GET /auth/sample-accounts sends a list, empty when it is off. */
+export type SampleAccount = {
+  key: SampleAccountKey
+  /** The role in words, for the button */
+  label: string
+  name: string
+}
+
+/** POST /auth/sample. Development only. */
+export type SampleSignInRequest = {
+  account: SampleAccountKey
+}
+
 /** What someone does at a clinic. Patients have no role. */
 export type ClinicRole = "RECEPTIONIST" | "DOCTOR" | "OWNER"
 
-/** The signed-in user. Sent by GET /me and POST /auth/google. */
+/** The signed-in user. Sent by GET /me and by every way to sign in. */
 export type CurrentUser = {
   id: string
   name: string

@@ -1,5 +1,15 @@
-import type { CurrentUser, GoogleSignInRequest } from "@shared/auth"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import type {
+  CurrentUser,
+  GoogleSignInRequest,
+  SampleAccount,
+  SampleSignInRequest,
+} from "@shared/auth"
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query"
 
 import { ApiError, apiGet, apiPost } from "@/lib/api-client"
 import { useLocationStore } from "@/stores/location-store"
@@ -28,6 +38,12 @@ export function useCurrentUser() {
   })
 }
 
+async function rememberUser(queryClient: QueryClient, user: CurrentUser) {
+  // Stop an older "signed out" answer from arriving late and replacing the user.
+  await queryClient.cancelQueries({ queryKey: currentUserKey })
+  queryClient.setQueryData(currentUserKey, user)
+}
+
 /** Sends Google's one-time code to our API, then remembers the returned user. */
 export function useSignIn() {
   const queryClient = useQueryClient()
@@ -35,11 +51,27 @@ export function useSignIn() {
   return useMutation({
     mutationFn: (request: GoogleSignInRequest) =>
       apiPost<CurrentUser>("/auth/google", request),
-    onSuccess: async (user) => {
-      // Stop an older "signed out" answer from arriving late and replacing the user.
-      await queryClient.cancelQueries({ queryKey: currentUserKey })
-      queryClient.setQueryData(currentUserKey, user)
-    },
+    onSuccess: (user) => rememberUser(queryClient, user),
+  })
+}
+
+/** Development only: the people SampleSignIn offers. Empty when the backend has it off. */
+export function useSampleAccounts() {
+  return useQuery({
+    queryKey: ["sample-accounts"],
+    queryFn: ({ signal }) =>
+      apiGet<SampleAccount[]>("/auth/sample-accounts", { signal }),
+  })
+}
+
+/** Development only: signs in without Google. */
+export function useSampleSignIn() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (request: SampleSignInRequest) =>
+      apiPost<CurrentUser>("/auth/sample", request),
+    onSuccess: (user) => rememberUser(queryClient, user),
   })
 }
 

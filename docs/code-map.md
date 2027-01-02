@@ -52,11 +52,12 @@ Not listed means not built. New routes go in `frontend/src/router.tsx`, inside `
 - `SpecializationFilter`: choose one type of doctor; pills on phone, list with counts on desktop
 - `AreaSearchForm`: area box and "use my location"; saves to the location store; used by P1 and P2; on P1 "See doctors" opens P2 and "Use my location" stays on P1; text in `area-search-text`
 - `specializations`: icon, colour and name of each; also `specializationIds`
+- `SampleSignIn`: development only, signs in as a sample person of each role; see "Sample accounts" in `docs/deployment.md`
 - `GoogleSignInButton`, `LogoutButton`, `LanguageButton`, `ThemeButton`, `TokenBird`, `ToothIcon`
 
 `components/ui/` (shadcn, never edit): button, combobox, input-group, input, native-select, skeleton, switch, textarea
 
-`api/`: `auth` (`useCurrentUser`, `useSignIn`, `useSignOut`), `doctors` (`useAreas`, `useDoctorsToday`, `useDoctorList`, `useDoctor`, `useDoctorAvailability`, `useDoctorFeedback`), `bookings` (`useCreateBooking`, `useBooking`, `useUpcomingBookings`, `useSavePatient`, `useExtendHold`, `useSendPaymentProof`), `family` (`useFamily`), `payment-checks` (`usePaymentChecks`, `useReviewPayment`, `useUndoReview`, `getScreenshotUrl`)
+`api/`: `auth` (`useCurrentUser`, `useSignIn`, `useSampleAccounts`, `useSampleSignIn`, `useSignOut`), `doctors` (`useAreas`, `useDoctorsToday`, `useDoctorList`, `useDoctor`, `useDoctorAvailability`, `useDoctorFeedback`), `bookings` (`useCreateBooking`, `useBooking`, `useUpcomingBookings`, `useSavePatient`, `useExtendHold`, `useSendPaymentProof`), `family` (`useFamily`), `payment-checks` (`usePaymentChecks`, `useReviewPayment`, `useUndoReview`, `getScreenshotUrl`)
 
 `stores/`: `language-store` (en/te), `location-store` (area or coordinates, never both), `payment-store` (booking whose UPI app was opened, for this browser tab)
 
@@ -67,7 +68,7 @@ Not listed means not built. New routes go in `frontend/src/router.tsx`, inside `
 ## Backend: `backend/src/`
 
 - `app.ts`: registers the routes under `/api/v1`
-- `modules/auth/`: `POST /auth/google`, `POST /auth/logout`, `GET /me`; `requireUser(req)` in `session.ts`
+- `modules/auth/`: `POST /auth/google`, `POST /auth/logout`, `GET /me`; `requireUser(req)` in `session.ts`; development only: `GET /auth/sample-accounts`, `POST /auth/sample`, with the people in `sample-accounts.ts`
 - `modules/doctors/`: `GET /areas`, `GET /doctors` (`area`, `lat`, `lng`, `spec`, `today`, `sort`, `page`, `limit`); for P3, in `doctor-profile.service.ts`: `GET /doctors/:id`, `/doctors/:id/availability` (`from`, `days`), `/doctors/:id/feedback` (`page`, `limit`)
 - `modules/bookings/`: `POST /bookings` (holds a seat), `GET /bookings?tab=upcoming` (confirmed, and payments without a token; from today on), `GET /bookings/:id`, `PUT /bookings/:id/patient` (confirms, or keeps the hold for UPI), `POST /bookings/:id/extend`; `online-booking.ts` decides if a clinic can be booked online; `seats.ts` is the only place for seat counts, the 30-minute cut-off and the time estimate
 - `modules/clinics/`: `requireClinicRole(req, clinicId, roles)` in `clinic-members.ts`, for every route under `/clinics/:clinicId`

@@ -3,6 +3,9 @@ export const API_BASE_URL = (
   import.meta.env.VITE_API_BASE_URL || "/api/v1"
 ).replace(/\/+$/, "")
 
+/** True under `npm run dev`. A production build leaves out code behind it. */
+export const IS_DEVELOPMENT = import.meta.env.DEV
+
 /** Public ID that tells Google which app is asking. Empty until it is set in .env. */
 export const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID ?? ""
 

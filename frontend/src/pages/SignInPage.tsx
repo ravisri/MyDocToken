@@ -6,8 +6,10 @@ import { GoogleSignInButton } from "@/components/app/GoogleSignInButton"
 import { LanguageButton } from "@/components/app/LanguageButton"
 import { PatientFooter } from "@/components/app/PatientFooter"
 import { PatientHeader } from "@/components/app/PatientHeader"
+import { SampleSignIn } from "@/components/app/SampleSignIn"
 import { ThemeButton } from "@/components/app/ThemeButton"
 import { TokenBird } from "@/components/app/TokenBird"
+import { IS_DEVELOPMENT } from "@/lib/env"
 import { getSafeNextPath } from "@/lib/safe-next-path"
 import {
   findStaffClinic,
@@ -92,6 +94,7 @@ function SignInPanel({ text }: { text: SignInText }) {
       <div className="flex flex-col gap-2">
         <GoogleSignInButton text={text} />
       </div>
+      {IS_DEVELOPMENT && <SampleSignIn />}
 
       <p className="flex gap-2 type-caption">
         <ShieldCheck className="size-5 shrink-0 text-primary" aria-hidden />
