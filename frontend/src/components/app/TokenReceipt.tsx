@@ -1,16 +1,29 @@
 import type { Booking } from "@shared/bookings"
+import type { LiveQueue } from "@shared/live-queue"
+import { cn } from "cn"
+import { Users } from "lucide-react"
+import { Link } from "react-router-dom"
 
+import { appButtonSizes } from "@/components/app/AppButton"
 import { DirectionsLink } from "@/components/app/DirectionsLink"
+import { TokenStub } from "@/components/app/TokenStub"
+import { buttonVariants } from "@/components/ui/button"
 import { getInitial } from "@/lib/get-initial"
+import { getTurnText } from "@/lib/queue-advice"
+import { hasLiveQueue, toLiveQueuePath } from "@/lib/queue-stage"
 import { getTokenDetails } from "@/lib/token-details"
 import { tokenText } from "@/pages/token-text"
 import { useLanguageStore } from "@/stores/language-store"
 
-/**
- * The large token of P9. The tear line is under the number on phones, beside it on desktop.
- * Its two notches are circles in the colour of the page behind the ticket.
- */
-export function TokenReceipt({ booking }: { booking: Booking }) {
+/** The large token of P9. On the day of the visit, its main button opens the live queue. */
+export function TokenReceipt({
+  booking,
+  queue,
+}: {
+  booking: Booking
+  /** Shows its time of the turn in place of the one from the booking. */
+  queue: LiveQueue | undefined
+}) {
   const language = useLanguageStore((state) => state.language)
   const text = tokenText[language]
   const { doctor, clinic, token } = booking
@@ -21,18 +34,7 @@ export function TokenReceipt({ booking }: { booking: Booking }) {
       aria-label={text.yourToken}
       className="overflow-hidden rounded-xl border bg-card text-card-foreground md:flex"
     >
-      <div className="relative flex min-w-0 flex-col justify-center border-b-2 border-dashed border-turn-foreground bg-turn px-4 pt-4 pb-5 text-center text-turn-foreground md:flex-[1_1_20.625rem] md:border-r-2 md:border-b-0 md:px-6 md:py-8">
-        <p className="type-label wrap-break-word">{label}</p>
-        <p className="type-token tabular-nums">{token}</p>
-        <span
-          aria-hidden
-          className="absolute bottom-[-11px] left-[-11px] size-5 rounded-full bg-feather md:top-[-11px] md:right-[-11px] md:bottom-auto md:left-auto"
-        />
-        <span
-          aria-hidden
-          className="absolute right-[-11px] bottom-[-11px] size-5 rounded-full bg-feather md:bg-background"
-        />
-      </div>
+      <TokenStub label={label} token={token} />
       <div className="flex min-w-0 flex-col gap-4 px-4 pt-5 pb-4 md:flex-[3_1_34rem] md:gap-5 md:p-8">
         <div className="flex items-center gap-3">
           <span
@@ -57,14 +59,34 @@ export function TokenReceipt({ booking }: { booking: Booking }) {
             <dt className="type-caption text-muted-foreground">
               {text.yourTurn}
             </dt>
-            <dd className="type-label">{turn}</dd>
+            <dd className="type-label">
+              {queue ? (getTurnText(queue, language) ?? "–") : turn}
+            </dd>
           </div>
         </dl>
-        <DirectionsLink
-          clinic={clinic}
-          variant="default"
-          className="md:self-start"
-        />
+        {hasLiveQueue(booking) ? (
+          <div className="flex flex-col gap-3 md:flex-row md:flex-wrap">
+            <Link
+              to={toLiveQueuePath(booking)}
+              className={cn(buttonVariants(), appButtonSizes.default)}
+            >
+              <Users className="size-5" aria-hidden />
+              {text.seeQueue}
+            </Link>
+            {/* On phones, P10 has it. */}
+            <DirectionsLink
+              clinic={clinic}
+              variant="secondary"
+              className="max-md:hidden"
+            />
+          </div>
+        ) : (
+          <DirectionsLink
+            clinic={clinic}
+            variant="default"
+            className="md:self-start"
+          />
+        )}
       </div>
     </section>
   )

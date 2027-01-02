@@ -380,7 +380,7 @@ export function getPatient({ patientName, patientAge, patientPhone }: BookingRow
   return { name: patientName, age: patientAge, phone: patientPhone }
 }
 
-function checkOwner(booking: BookingRow, userId: string): void {
+export function checkOwner(booking: BookingRow, userId: string): void {
   if (booking.userId !== userId) {
     throw new AppError(403, "FORBIDDEN", "This booking belongs to someone else")
   }

@@ -7,6 +7,9 @@ const en = {
   nextVisit: "Your next visit",
   token: "Token",
   seeToken: "See your token",
+  seeQueue: "See the queue",
+  withDoctorNow: "With the doctor now",
+  updated: (time: string) => `Updated ${time}`,
   moreBookings: "Your other bookings",
   reception: "Clinic reception",
   doctor: "Your queue",
@@ -35,7 +38,7 @@ const en = {
   stepWait: "Stay home",
   stepWaitDetail: "Watch the live queue on your phone",
   stepCome: "Come in time",
-  stepComeDetail: "We alert you when 3 people are ahead",
+  stepComeDetail: "The live queue shows when to leave",
 }
 
 export type HomeText = typeof en
@@ -47,6 +50,9 @@ const te: HomeText = {
   nextVisit: "మీ తర్వాతి బుకింగ్",
   token: "టోకెన్",
   seeToken: "మీ టోకెన్ చూడండి",
+  seeQueue: "క్యూ చూడండి",
+  withDoctorNow: "ఇప్పుడు డాక్టర్ దగ్గర",
+  updated: (time) => `${time}కి అప్‌డేట్ అయింది`,
   moreBookings: "మీ ఇతర బుకింగ్‌లు",
   reception: "క్లినిక్ రిసెప్షన్",
   doctor: "మీ క్యూ",
@@ -74,7 +80,7 @@ const te: HomeText = {
   stepWait: "ఇంట్లోనే ఉండండి",
   stepWaitDetail: "మీ ఫోన్‌లో లైవ్ క్యూ చూడండి",
   stepCome: "సమయానికి రండి",
-  stepComeDetail: "మీ ముందు 3 మంది ఉన్నప్పుడు అలర్ట్ పంపుతాము",
+  stepComeDetail: "ఎప్పుడు బయలుదేరాలో లైవ్ క్యూ చూపిస్తుంది",
 }
 
 export const homeText: Record<Language, HomeText> = { en, te }

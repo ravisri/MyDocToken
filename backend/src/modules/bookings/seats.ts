@@ -158,8 +158,25 @@ export function getWalkInStatus(
 export function estimateNextVisit(session: Session, counts: SeatCounts): Date {
   const start = toIndiaDate(session.date, session.startTime).getTime()
   const end = toIndiaDate(session.date, session.endTime).getTime()
-  const perPatient = (end - start) / session.capacity
-  const planned = Math.max(start + getSeatsTaken(counts) * perPatient, Date.now())
-  const rounded = Math.ceil(planned / ESTIMATE_STEP_MS) * ESTIMATE_STEP_MS
-  return new Date(Math.min(rounded, end))
+  const planned = Math.max(start + getSeatsTaken(counts) * getMsPerPatient(session), Date.now())
+  return new Date(Math.min(roundUp(planned), end))
+}
+
+/**
+ * On the day: about when someone goes in who has this many people before them, the one with the
+ * doctor included. Not limited by the end of the session, because doctors often finish late.
+ */
+export function estimateTurn(session: Session, before: number, hasStarted: boolean): Date {
+  const start = toIndiaDate(session.date, session.startTime).getTime()
+  const from = hasStarted ? Date.now() : Math.max(start, Date.now())
+  return new Date(roundUp(from + before * getMsPerPatient(session)))
+}
+
+/** Every seat gets an equal part of the session. */
+function getMsPerPatient({ date, startTime, endTime, capacity }: Session): number {
+  return (toIndiaDate(date, endTime).getTime() - toIndiaDate(date, startTime).getTime()) / capacity
+}
+
+function roundUp(time: number): number {
+  return Math.ceil(time / ESTIMATE_STEP_MS) * ESTIMATE_STEP_MS
 }

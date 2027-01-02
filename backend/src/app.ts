@@ -10,6 +10,7 @@ import { doctorQueueRoutes } from "./modules/doctor-queue/doctor-queue.routes.js
 import { doctorRoutes } from "./modules/doctors/doctors.routes.js"
 import { familyRoutes } from "./modules/family/family.routes.js"
 import { healthRoutes } from "./modules/health/health.routes.js"
+import { liveQueueRoutes } from "./modules/live-queue/live-queue.routes.js"
 import { paymentCheckRoutes } from "./modules/payments/payment-checks.routes.js"
 import { paymentRoutes } from "./modules/payments/payments.routes.js"
 import { queueRoutes } from "./modules/queue/queue.routes.js"
@@ -39,6 +40,7 @@ app.use("/api/v1", healthRoutes)
 app.use("/api/v1", authRoutes)
 app.use("/api/v1", doctorRoutes)
 app.use("/api/v1", bookingRoutes)
+app.use("/api/v1", liveQueueRoutes)
 app.use("/api/v1", paymentRoutes)
 app.use("/api/v1", paymentCheckRoutes)
 app.use("/api/v1", queueRoutes)

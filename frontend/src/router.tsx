@@ -22,6 +22,7 @@ import { DoctorProfilePage } from "@/pages/DoctorProfilePage"
 import { DoctorQueuePage } from "@/pages/DoctorQueuePage"
 import { DoctorsPage } from "@/pages/DoctorsPage"
 import { HomePage } from "@/pages/HomePage"
+import { LiveQueuePage } from "@/pages/LiveQueuePage"
 import { NotFoundPage } from "@/pages/NotFoundPage"
 import { PatientDetailsPage } from "@/pages/PatientDetailsPage"
 import { PaymentChecksPage } from "@/pages/PaymentChecksPage"
@@ -66,6 +67,7 @@ export const router = createBrowserRouter([
             element: <PaymentStatusPage />,
           },
           { path: "/bookings/:bookingId", element: <TokenPage /> },
+          { path: "/bookings/:bookingId/queue", element: <LiveQueuePage /> },
 
           // Clinic staff only.
           {

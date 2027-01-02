@@ -15,7 +15,7 @@ import { familyKey } from "@/api/family"
 import { apiGet, apiPost, apiPostForm, apiPut } from "@/lib/api-client"
 import { isPaymentOpen } from "@/lib/payment-status"
 
-const bookingKey = (bookingId: string) => ["booking", bookingId]
+export const bookingKey = (bookingId: string) => ["booking", bookingId]
 const upcomingBookingsKey = ["bookings", "upcoming"]
 const MINUTE_MS = 60_000
 /** How often to ask if the clinic has checked a payment. */
@@ -54,7 +54,8 @@ export function useBooking(bookingId: string) {
       apiGet<Booking>(`/bookings/${encodeURIComponent(bookingId)}`, { signal }),
     refetchInterval: ({ state: { data } }) => {
       if (data && isPaymentOpen(data)) return PAYMENT_CHECK_MS
-      return data?.status === "CONFIRMED" &&
+      // Also when completed: the doctor can take that back.
+      return (data?.status === "CONFIRMED" || data?.status === "COMPLETED") &&
         data.session.date === data.serverDate
         ? MINUTE_MS
         : false

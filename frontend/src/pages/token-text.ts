@@ -14,10 +14,17 @@ const en = {
   yourTurn: "Your turn",
   about: (time: string) => `About ${time}`,
 
+  seeQueue: "See the live queue",
+  leaveTitle: "When to leave home",
+  leaveDetail: "The live queue shows when 3 people are ahead.",
+  leaveLink: "See when to leave",
+
   nextTitle: "What to do next",
   stayHome: "Stay at home",
-  doctorStarts: (time: string) => `The doctor starts at ${time}.`,
-  doctorStarted: (time: string) => `The doctor started at ${time}.`,
+  queueStarts: (time: string) =>
+    `The queue starts at ${time}. Watch it on your phone.`,
+  queueStarted: (time: string) =>
+    `The queue started at ${time}. Watch it on your phone.`,
   come: "Come a little before your turn",
   /** The day is left out when it is today. */
   comeDetail: (time: string, day?: string) =>
@@ -64,10 +71,15 @@ const te: TokenText = {
   yourTurn: "మీ వంతు",
   about: (time) => `సుమారు ${time}`,
 
+  seeQueue: "లైవ్ క్యూ చూడండి",
+  leaveTitle: "ఎప్పుడు బయలుదేరాలి",
+  leaveDetail: "మీ ముందు 3 మంది ఉన్నప్పుడు లైవ్ క్యూ చూపిస్తుంది.",
+  leaveLink: "ఎప్పుడు బయలుదేరాలో చూడండి",
+
   nextTitle: "తర్వాత ఏం చేయాలి",
   stayHome: "ఇంట్లోనే ఉండండి",
-  doctorStarts: (time) => `డాక్టర్ ${time} గంటలకు మొదలుపెడతారు.`,
-  doctorStarted: (time) => `డాక్టర్ ${time} గంటలకు మొదలుపెట్టారు.`,
+  queueStarts: (time) => `క్యూ ${time} గంటలకు మొదలవుతుంది. మీ ఫోన్‌లో చూడండి.`,
+  queueStarted: (time) => `క్యూ ${time} గంటలకు మొదలైంది. మీ ఫోన్‌లో చూడండి.`,
   come: "మీ వంతుకు కాస్త ముందు రండి",
   comeDetail: (time, day) =>
     `${day ? `${day}, ` : ""}సుమారు ${time}. ఇది అంచనా సమయం.`,

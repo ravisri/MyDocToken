@@ -3,16 +3,19 @@ import { CircleCheck } from "lucide-react"
 import { Navigate, useParams } from "react-router-dom"
 
 import { useBooking } from "@/api/bookings"
+import { useLiveQueue } from "@/api/live-queue"
 import { BookingDetails } from "@/components/app/BookingDetails"
 import { BookingMessage } from "@/components/app/BookingMessage"
 import { LanguageButton } from "@/components/app/LanguageButton"
+import { LeaveHomeCard } from "@/components/app/LeaveHomeCard"
 import { NextSteps } from "@/components/app/NextSteps"
 import { PatientLayout } from "@/components/app/PatientLayout"
 import { TokenBird } from "@/components/app/TokenBird"
 import { TokenReceipt } from "@/components/app/TokenReceipt"
 import { isFailed } from "@/lib/is-failed"
 import { hasPaymentStatus, toPaymentStatusPath } from "@/lib/payment-status"
-import { getVisitStage } from "@/lib/visit-stage"
+import { getLiveVisitStage, hasLiveQueue } from "@/lib/queue-stage"
+import { getVisitStage, type VisitStage } from "@/lib/visit-stage"
 import { tokenText } from "@/pages/token-text"
 import { useLanguageStore } from "@/stores/language-store"
 
@@ -21,6 +24,10 @@ export function TokenPage() {
   const { bookingId = "" } = useParams()
   const query = useBooking(bookingId)
   const booking = query.data
+  // On the day, the estimate from the booking is old. Without an answer it is still used.
+  const { data: queue } = useLiveQueue(bookingId, {
+    enabled: booking !== undefined && hasLiveQueue(booking),
+  })
 
   if (booking?.status === "HELD") {
     return <Navigate to={`/bookings/${booking.id}/details`} replace />
@@ -40,21 +47,33 @@ export function TokenPage() {
     )
   }
 
-  const stage = booking.status === "COMPLETED" ? "OVER" : getVisitStage(booking)
+  const liveQueue = hasLiveQueue(booking) ? queue : undefined
+  const stage = getStage()
+  const canStayHome = stage === "WAITING" || stage === "STARTED"
+
+  function getStage(): VisitStage {
+    if (booking?.status !== "CONFIRMED") return "OVER"
+    return liveQueue ? getLiveVisitStage(liveQueue) : getVisitStage(booking)
+  }
 
   return (
     <PatientLayout section="bookings">
       <main>
-        <Hero
-          status={booking.status}
-          canStayHome={stage === "WAITING" || stage === "STARTED"}
-        />
+        <Hero status={booking.status} canStayHome={canStayHome} />
         {/* Moves up, so the ticket covers the lower part of the colour. */}
         <div className="relative mx-auto -mt-50 flex max-w-300 flex-col gap-4 px-4 pb-6 md:-mt-33 md:gap-6 md:px-6 md:pb-16">
-          <TokenReceipt booking={booking} />
-          <div className="grid items-start gap-4 md:grid-cols-2 md:gap-6">
-            {stage !== "OVER" && <NextSteps booking={booking} stage={stage} />}
-            <BookingDetails booking={booking} />
+          <TokenReceipt booking={booking} queue={liveQueue} />
+          <div className="grid items-start gap-4 md:grid-cols-[repeat(auto-fit,minmax(20rem,1fr))] md:gap-6">
+            {/* On desktop, "What to do next" comes first, as in the design. */}
+            {hasLiveQueue(booking) && canStayHome && (
+              <LeaveHomeCard booking={booking} />
+            )}
+            {stage !== "OVER" && (
+              <NextSteps booking={booking} queue={liveQueue} stage={stage} />
+            )}
+            <div className="min-w-0 md:order-2">
+              <BookingDetails booking={booking} />
+            </div>
           </div>
         </div>
       </main>

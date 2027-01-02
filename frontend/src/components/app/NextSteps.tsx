@@ -1,35 +1,40 @@
 import type { Booking } from "@shared/bookings"
-import { House, Send, Wallet } from "lucide-react"
+import type { LiveQueue } from "@shared/live-queue"
+import { House, Navigation, Wallet } from "lucide-react"
 
 import { ProfileCard } from "@/components/app/ProfileCard"
 import { StepList } from "@/components/app/StepList"
 import { formatFee } from "@/lib/booking-rows"
 import { formatClock, formatDate, formatTime } from "@/lib/format-session"
+import { getQueueAdvice, getTurnTime } from "@/lib/queue-advice"
 import type { VisitStage } from "@/lib/visit-stage"
 import { tokenText } from "@/pages/token-text"
 import { useLanguageStore } from "@/stores/language-store"
 
 type NextStepsProps = {
   booking: Booking
+  /** On the day of the visit. Then its numbers are used, not the ones from the booking. */
+  queue: LiveQueue | undefined
   stage: Exclude<VisitStage, "OVER">
 }
 
 /** What the patient does from now until the visit. */
-export function NextSteps({ booking, stage }: NextStepsProps) {
+export function NextSteps({ booking, queue, stage }: NextStepsProps) {
   const language = useLanguageStore((state) => state.language)
   const text = tokenText[language]
-  const { session, serverDate, estimatedAt, token, fee, paymentMode } = booking
+  const { session, serverDate, token, fee, paymentMode } = booking
   const isToday = session.date === serverDate
   const start = formatTime(session.start, language)
-  const turn = formatClock(estimatedAt, language)
+  const turn = formatClock(getTurnTime(booking, queue), language)
+  const advice = queue && getQueueAdvice(booking, queue, language)
 
   const steps = [
     ...(stage === "DUE"
       ? [
           {
-            icon: Send,
-            title: text.comeNow,
-            detail: text.comeNowDetail(turn),
+            icon: Navigation,
+            title: advice?.title ?? text.comeNow,
+            detail: advice?.head ?? text.comeNowDetail(turn),
           },
         ]
       : [
@@ -38,11 +43,11 @@ export function NextSteps({ booking, stage }: NextStepsProps) {
             title: text.stayHome,
             detail:
               stage === "STARTED"
-                ? text.doctorStarted(start)
-                : text.doctorStarts(start),
+                ? text.queueStarted(start)
+                : text.queueStarts(start),
           },
           {
-            icon: Send,
+            icon: Navigation,
             title: text.come,
             detail: text.comeDetail(
               turn,
