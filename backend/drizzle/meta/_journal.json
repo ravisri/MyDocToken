@@ -43,6 +43,13 @@
       "when": 1798828450072,
       "tag": "0005_clinic_upi_id",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798869567966,
+      "tag": "0006_payment_proofs",
+      "breakpoints": true
     }
   ]
 }

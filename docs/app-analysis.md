@@ -194,7 +194,7 @@ The 8 specializations are fixed values in `shared/doctors.ts`, so they need no e
   "problems": ["FEVER"], "note": "" } // FEVER, COUGH_COLD, PAIN, FOLLOW_UP
 ```
 
-Error codes: `SEAT_FULL` 409, `SESSION_CLOSED` 409, `UPI_NOT_READY` 409 (UPI booking is off, or the clinic has no UPI ID), `HOLD_EXPIRED` 410, `EXTEND_LIMIT` 409, `UNAUTHENTICATED` 401, `FORBIDDEN` 403, `VALIDATION` 422.
+Error codes: `SEAT_FULL` 409, `SESSION_CLOSED` 409, `UPI_NOT_READY` 409 (UPI booking is off, or the clinic has no UPI ID), `HOLD_EXPIRED` 410, `EXTEND_LIMIT` 409, `IMAGE_NOT_VALID` 413 (too large) or 422, `UNAUTHENTICATED` 401, `FORBIDDEN` 403, `VALIDATION` 422.
 
 **The hard part is `POST /bookings`.** Lock the session row in one database transaction, recount seats, assign the next token, insert the hold. Without the lock, two patients can get the same token. Treat a hold past `holdExpiresAt` as expired when counting; do not depend on a cleanup job. Run the countdown from `holdExpiresAt - serverNow`, not the phone clock.
 
@@ -204,7 +204,7 @@ Staff paths start with `/clinics/:cid`. The server checks membership and role on
 
 | Batch | Endpoints |
 |---|---|
-| 2 UPI | `POST /uploads` (private files) · `POST /bookings/:id/payment-proof` · `GET /clinics/:cid/payment-proofs?status=pending` · `POST .../payment-proofs/:id/approve` · `.../reject` `{reason}` |
+| 2 UPI | `POST /bookings/:id/payment-proof` (exists: form data with `utr` and `screenshot`, answers with the booking) · `GET /clinics/:cid/payment-proofs?status=pending` · `POST .../payment-proofs/:id/approve` · `.../reject` `{reason}` |
 | 3 Clinic day | `GET /bookings/:id/queue` · `GET /sessions/:id/stream` (live updates) · `GET /clinics/:cid/queue?sessionId=` · `POST .../bookings/:id/check-in`, `/no-show`, `/return`, `/mark-paid`, `/cancel` · `POST .../walk-ins` · `GET .../patients?phone=` · `POST .../sessions/:id/next`, `/skip`, `/complete`, `/emergency` · `GET`/`PUT .../visits/:bookingId` |
 | 4 Clinic joins | `POST /clinics` · `GET`/`PATCH /clinics/:cid` · `POST /clinics/:cid/submit` · `GET`/`POST .../staff` · `POST .../staff/:id/resend` · `DELETE .../staff/:id` · `GET /admin/clinics?status=&q=` · `GET /admin/clinics/:id` · `POST .../verify`, `/send-back`, `/block` |
 | 5 Changes | `GET /bookings?tab=&personId=` (`tab=upcoming` exists) · `POST /bookings/:id/move`, `/cancel` · `GET /bookings/:id/refund` · `PUT .../refund/upi` · `POST .../refund/confirm`, `/dispute` · `GET /clinics/:cid/refunds` · `POST .../refunds/:id/sent` `{utr}` · `POST .../sessions/:id/close` `{reason}` |
@@ -254,7 +254,7 @@ Batch 1 is affected by #3, #4, #7 and #8.
 4. `POST /bookings`, then extend, patient and read.
 5. Replace the sample data with real calls, one page at a time.
 
-UPI doctors can be booked only with `UPI_BOOKING_ENABLED=true`. Keep it off for real patients until P7, P8 and R3 are built.
+UPI doctors can be booked only with `UPI_BOOKING_ENABLED=true`. Keep it off for real patients until P8 and R3 are built.
 
 ---
 

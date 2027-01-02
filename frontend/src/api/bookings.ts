@@ -12,7 +12,7 @@ import {
 } from "@tanstack/react-query"
 
 import { familyKey } from "@/api/family"
-import { apiGet, apiPost, apiPut } from "@/lib/api-client"
+import { apiGet, apiPost, apiPostForm, apiPut } from "@/lib/api-client"
 
 const bookingKey = (bookingId: string) => ["booking", bookingId]
 const upcomingBookingsKey = ["bookings", "upcoming"]
@@ -98,6 +98,33 @@ export function useExtendHold({ id }: Booking) {
     mutationFn: () => apiPost<Booking>(`/bookings/${id}/extend`),
     networkMode: "always",
     onSuccess: (booking) => saveBooking(queryClient, booking),
+    onError: () =>
+      void queryClient.invalidateQueries({ queryKey: bookingKey(id) }),
+  })
+}
+
+/** What the patient sends after paying by UPI. The UTR has only digits. */
+export type PaymentProof = { utr: string; screenshot: File }
+
+/** Sends the proof to the clinic. The timer stops, and the seat is kept until they answer. */
+export function useSendPaymentProof({ id, doctor }: Booking) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ utr, screenshot }: PaymentProof) => {
+      const form = new FormData()
+      form.set("utr", utr)
+      form.set("screenshot", screenshot)
+      return apiPostForm<Booking>(`/bookings/${id}/payment-proof`, form)
+    },
+    networkMode: "always",
+    onSuccess: async (booking) => {
+      await saveBooking(queryClient, booking)
+      void queryClient.invalidateQueries({
+        queryKey: ["doctor", doctor.id, "availability"],
+      })
+    },
+    // Only the answer may be lost: then the proof is sent after all.
     onError: () =>
       void queryClient.invalidateQueries({ queryKey: bookingKey(id) }),
   })

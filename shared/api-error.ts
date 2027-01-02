@@ -9,6 +9,7 @@ export type ApiErrorCode =
   | "UPI_NOT_READY"
   | "HOLD_EXPIRED"
   | "EXTEND_LIMIT"
+  | "IMAGE_NOT_VALID"
   | "SERVICE_UNAVAILABLE"
   | "INTERNAL"
 

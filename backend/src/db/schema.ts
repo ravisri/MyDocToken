@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm"
 import {
   check,
+  customType,
   date,
   doublePrecision,
   index,
@@ -232,6 +233,41 @@ export const bookings = pgTable(
     ),
   ]
 )
+
+// Keep the same as the stores in modules/payments/screenshot-store.ts.
+export const screenshotStoreEnum = pgEnum("screenshot_store", ["DATABASE", "EXTERNAL"])
+
+/** What a patient sent to show that they paid. One row for each time they sent it. */
+export const paymentProofs = pgTable(
+  "payment_proofs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    bookingId: uuid("booking_id")
+      .notNull()
+      .references(() => bookings.id),
+    // The bank's number of the payment. Only digits.
+    utr: text("utr").notNull(),
+    // Where the picture is. Saved for each proof, so changing the store keeps old ones readable.
+    screenshotStore: screenshotStoreEnum("screenshot_store").notNull(),
+    screenshotKey: text("screenshot_key").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("payment_proofs_booking_id_idx").on(table.bookingId),
+    // The clinic will look for a number that was sent before.
+    index("payment_proofs_utr_idx").on(table.utr),
+    check("payment_proofs_utr_check", sql`${table.utr} ~ '^[0-9]{12}$'`),
+  ]
+)
+
+const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" })
+
+/** Pictures of payments (WebP), when no image service is set. Private: never send one without a check. */
+export const paymentScreenshots = pgTable("payment_screenshots", {
+  key: text("key").primaryKey(),
+  data: bytea("data").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+})
 
 export type User = typeof users.$inferSelect
 export type Clinic = typeof clinics.$inferSelect

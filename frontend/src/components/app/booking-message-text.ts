@@ -12,6 +12,12 @@ const en = {
   cancelled: "This booking was cancelled",
   cancelledDetail: "You can book a new token at any time.",
 
+  checking: "The clinic is checking your payment",
+  checkingDetail:
+    "Your seat is safe until they reply. Your token shows on Home after they confirm it.",
+  home: "Home",
+  goHome: "Go to Home",
+
   loading: "Loading…",
   notFound: "We could not find this booking",
   notFoundDetail:
@@ -34,6 +40,12 @@ const te: BookingMessageText = {
 
   cancelled: "ఈ బుకింగ్ రద్దయింది",
   cancelledDetail: "మీరు ఎప్పుడైనా కొత్త టోకెన్ తీసుకోవచ్చు.",
+
+  checking: "క్లినిక్ మీ చెల్లింపును చూస్తోంది",
+  checkingDetail:
+    "వారు జవాబు ఇచ్చే వరకు మీ సీటు భద్రంగా ఉంటుంది. వారు ఖాయం చేశాక మీ టోకెన్ హోమ్‌లో కనిపిస్తుంది.",
+  home: "హోమ్",
+  goHome: "హోమ్‌కు వెళ్లండి",
 
   loading: "లోడ్ అవుతోంది…",
   notFound: "ఈ బుకింగ్ దొరకలేదు",

@@ -35,6 +35,14 @@ export type SavePatientRequest = {
   note: string
 }
 
+/**
+ * POST /bookings/:id/payment-proof, as form data with the fields "utr" (only digits) and
+ * "screenshot" (a picture). The timer stops, and the clinic checks the payment.
+ */
+export const UTR_LENGTH = 12
+export const SCREENSHOT_TYPES = ["image/png", "image/jpeg", "image/webp"]
+export const SCREENSHOT_MAX_MB = 10
+
 /** Answer of every /bookings endpoint. */
 export type Booking = {
   id: string

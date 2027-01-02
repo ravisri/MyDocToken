@@ -16,7 +16,10 @@ Locally, settings live in `.env` files (copy `.env.example`). On a host, add the
 | `GOOGLE_CLIENT_ID` | Yes | | Google sign-in ID |
 | `GOOGLE_CLIENT_SECRET` | Yes | | Google sign-in secret. Never put it in the frontend |
 | `CORS_ORIGINS` | No | empty | Sites that call the API directly, separated by commas |
-| `UPI_BOOKING_ENABLED` | No | `false` | `true` lets patients book clinics that take UPI. Keep it off for real patients until P7, P8 and R3 are built: nobody could confirm a paid booking |
+| `UPI_BOOKING_ENABLED` | No | `false` | `true` lets patients book clinics that take UPI. Keep it off for real patients until P8 and R3 are built: nobody could confirm a paid booking |
+| `IMAGE_STORE_UPLOAD_URL` | No | empty | Image service for payment screenshots. Empty keeps them in the database |
+| `IMAGE_STORE_KEY` | No | empty | API key of the image service |
+| `IMAGE_STORE_SECRET` | No | empty | API secret of the image service. Never put it in the frontend |
 | `PORT` | No | 4000 | Most hosts set this |
 
 | Frontend | Default | Purpose |
@@ -35,6 +38,20 @@ Locally, settings live in `.env` files (copy `.env.example`). On a host, add the
 5. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in the backend, and `VITE_GOOGLE_CLIENT_ID` in the frontend.
 
 When the website moves to a new address, repeat step 4. Otherwise sign-in stops working there.
+
+## Payment screenshots
+
+They are kept in the database until the three `IMAGE_STORE` settings are filled in. Set all three or none: otherwise the server does not start.
+
+The server turns every picture into WebP before saving it, so the image service only stores it. No transformations are used.
+
+To use Cloudinary:
+
+1. Create an account, and find the cloud name, API key and API secret in its console.
+2. Set `IMAGE_STORE_UPLOAD_URL` to `https://api.cloudinary.com/v1_1/<cloud name>/image/upload`, and set `IMAGE_STORE_KEY` and `IMAGE_STORE_SECRET`.
+3. Restart the backend and send one test proof. In the console, the picture must be in `payment-proofs` with the type "authenticated". **This has not been tried with a real account yet.**
+
+New pictures then go there. Older ones stay in the database and are still found, because each proof remembers its place.
 
 ## Backend commands
 

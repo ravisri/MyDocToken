@@ -35,6 +35,8 @@ Rules:
 
 Build one page at a time, backend and frontend together. Explain the code after each step and wait for the user before starting the next page.
 
+Do not create temporary pages for steps that are not built. Show the state in a shared component, and extend existing files instead of replacing them.
+
 ## Settings
 
 - Never write a service address, secret or hosting provider name in code. Add a setting instead.

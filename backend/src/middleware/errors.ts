@@ -1,4 +1,5 @@
 import type { ErrorRequestHandler, RequestHandler } from "express"
+import { MulterError } from "multer"
 import { ZodError } from "zod"
 import type { ApiErrorBody } from "../../../shared/api-error.js"
 import { AppError } from "../lib/app-error.js"
@@ -17,6 +18,13 @@ function toAppError(error: unknown): AppError {
       fields[issue.path.join(".")] ??= issue.message
     }
     return new AppError(422, "VALIDATION", "Some values are not valid", fields)
+  }
+
+  // A form with a file. Too large is the only problem our own pages can cause.
+  if (error instanceof MulterError) {
+    return error.code === "LIMIT_FILE_SIZE"
+      ? new AppError(413, "IMAGE_NOT_VALID", "The picture is too large")
+      : new AppError(422, "VALIDATION", "The form is not valid")
   }
 
   // body-parser marks broken JSON with this type

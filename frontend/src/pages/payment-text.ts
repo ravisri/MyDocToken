@@ -37,13 +37,6 @@ const en = {
   paidLate:
     "Paid after the time ends? You get a token if a seat is free, or your money back.",
   paid: "I have paid",
-
-  /** P7 replaces these. */
-  proofTitle: "Send payment proof",
-  proofBack: "Payment",
-  proofBackTo: "Back to payment",
-  proofSoon: "This step is not ready yet",
-  proofSoonDetail: "You cannot send your payment proof here yet.",
 }
 
 export type PaymentText = typeof en
@@ -82,12 +75,6 @@ const te: PaymentText = {
   keptForYou: "మీ కోసం ఉంచాం",
   paidLate: "సమయం ముగిశాక చెల్లించారా? సీటు ఖాళీ ఉంటే టోకెన్ వస్తుంది, లేదంటే మీ డబ్బు తిరిగి వస్తుంది.",
   paid: "చెల్లించాను",
-
-  proofTitle: "చెల్లింపు రుజువు పంపండి",
-  proofBack: "చెల్లింపు",
-  proofBackTo: "చెల్లింపుకు వెళ్లండి",
-  proofSoon: "ఈ దశ ఇంకా సిద్ధం కాలేదు",
-  proofSoonDetail: "చెల్లింపు రుజువును ఇక్కడ ఇంకా పంపలేరు.",
 }
 
 export const paymentText: Record<Language, PaymentText> = { en, te }

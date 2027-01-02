@@ -91,6 +91,11 @@ export function apiPost<T>(path: string, body?: object): Promise<T> {
   return send<T>("POST", path, body)
 }
 
+/** Like apiPost, for sending a file. The browser sets the content type itself. */
+export function apiPostForm<T>(path: string, form: FormData): Promise<T> {
+  return request<T>(buildUrl(path), { method: "POST", body: form })
+}
+
 /** Like apiPost, for replacing something that exists. */
 export function apiPut<T>(path: string, body: object): Promise<T> {
   return send<T>("PUT", path, body)

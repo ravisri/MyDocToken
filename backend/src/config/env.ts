@@ -38,7 +38,24 @@ const envSchema = z.object({
   GOOGLE_CLIENT_SECRET: requiredText,
   CORS_ORIGINS: originList,
   UPI_BOOKING_ENABLED: z.enum(["true", "false"]).default("false").transform((text) => text === "true"),
+  IMAGE_STORE_UPLOAD_URL: z
+    .url({ protocol: /^https?$/ })
+    .regex(/\/upload$/, "must end with /upload (see docs/deployment.md)")
+    .optional(),
+  IMAGE_STORE_KEY: z.string().optional(),
+  IMAGE_STORE_SECRET: z.string().optional(),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+}).superRefine((settings, context) => {
+  const names = ["IMAGE_STORE_UPLOAD_URL", "IMAGE_STORE_KEY", "IMAGE_STORE_SECRET"] as const
+  const missing = names.filter((name) => settings[name] === undefined)
+  if (missing.length === names.length) return
+  for (const name of missing) {
+    context.addIssue({
+      code: "custom",
+      path: [name],
+      message: "is missing. Set all three IMAGE_STORE settings, or none",
+    })
+  }
 })
 
 // A setting left blank counts as not set, so its default applies.

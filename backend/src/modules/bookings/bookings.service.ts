@@ -128,7 +128,7 @@ export async function savePatient(
  * Locks the user first and the session second, like createBooking(). The session too: otherwise
  * a hold that ends at this moment could be confirmed while its seat is given to someone else.
  */
-async function lockLiveHold(tx: Transaction, userId: string, bookingId: string) {
+export async function lockLiveHold(tx: Transaction, userId: string, bookingId: string) {
   await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("update")
   const [row] = await tx
     .select({ booking: bookings, clinic: clinics })
